@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#171310">
+<meta name="description" content="Single-player English Sanguosha. Standard game, 30 generals, 108 cards, five-player and eight-player Identity against bots.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WTK v1.33.0">
+<title>WTK v1.33.0</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="rotate">
+  <div class="phone">▯</div>
+  <h1>Turn your phone sideways</h1>
+  <p>Sanguosha plays in landscape. The wider table gives every general and card room to breathe.</p>
+</div>
+
+<div id="app">
+  <button id="hamburgerbtn" type="button" class="glass cornerbtn" aria-label="More options" aria-haspopup="true" aria-expanded="false" aria-controls="headmenu"><span class="bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="takeoverdot" aria-hidden="true"></span></button>
+  <div class="phase" id="phase"><b>Game setup</b></div>
+  <button id="logbtn" type="button" class="glass cornerbtn">Game Log</button>
+
+  <main id="table" aria-label="Game table">
+    <div id="seats"></div>
+    <div class="pile" id="deckpile" aria-label="Deck pile">
+      <div class="box glass" id="deckcount">108</div>Deck</div>
+    <div class="pile" id="discardpile" aria-label="Discard pile">
+      <div class="box discard" id="discardtop">None</div>Discard</div>
+    <div id="center">
+      <div id="played" aria-label="Cards resolving"></div>
+    </div>
+  </main>
+
+  <div id="dockwrap">
+  <button id="endbtn" type="button" class="pillbtn primary" disabled>End turn</button>
+  <section id="dock" class="glass" aria-label="Your area">
+    <div id="me"></div>
+    <div id="handwrap">
+      <div id="hand"></div>
+    </div>
+    <div id="actions">
+      <div id="skillbtns"></div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<!-- Prompt bar at body level: inside #table it was confined
+     under the dock stacking context, so End Turn painted over
+     its Confirm button. -->
+<div id="promptbar" class="glass">
+  <div id="prompt">Welcome to Sanguosha.</div>
+  <div id="promptbtns"></div>
+</div>
+
+<!-- Fixed overlays live at body level, never inside #table:
+     #table and #dockwrap are stacking contexts, so a fixed
+     panel nested in #table is confined below the dock no
+     matter how large its own z-index is. -->
+<div id="headmenu" class="glass" role="menu" aria-label="More options">
+  <button id="menubtn" type="button" role="menuitem">Menu</button>
+  <button id="fullbtn" type="button" role="menuitem">Fullscreen</button>
+  <button id="takeoverbtn" type="button" role="menuitem" aria-pressed="false" title="Let a bot play your seat.">AI Takeover</button>
+</div>
+<div id="actionbanner" class="glass" role="status" aria-live="polite"></div>
+<div id="bumperpopup" class="glass" aria-label="Bumper Harvest revealed cards"></div>
+<div id="sowingpopup" class="glass" aria-label="Sowing Distrust suit choice"></div>
+<div id="setup" class="glass" style="display:none"></div>
+
+<div id="startscreen" class="screen open" aria-label="Start screen">
+  <h1>SANGUOSHA</h1>
+  <p class="tagline">Wars of The Three Kingdoms</p>
+  <div class="modewrap">
+    <button type="button" class="modecard glass selected" data-mode="5">
+      <span class="big">Five-Player</span><span class="modeline">Mode</span>
+      <span class="roles"><span class="rolechip monarch">Monarch ×1</span>
+      <span class="rolechip minister">Minister ×1</span>
+      <span class="rolechip rebel">Rebel ×2</span>
+      <span class="rolechip turncoat">Turncoat ×1</span></span>
+    </button>
+    <button type="button" class="modecard glass" data-mode="8">
+      <span class="big">Eight-Player</span><span class="modeline">Mode</span>
+      <span class="roles"><span class="rolechip monarch">Monarch ×1</span>
+      <span class="rolechip minister">Minister ×2</span>
+      <span class="rolechip rebel">Rebel ×4</span>
+      <span class="rolechip turncoat">Turncoat ×1</span></span>
+    </button>
+  </div>
+  <div class="screenfoot">
+    <button id="startbtn" type="button" class="pillbtn primary">Confirm</button>
+    <button id="statsbtn" type="button" class="pillbtn glass">Stats</button>
+    <button id="startfullbtn" type="button" class="pillbtn glass">Fullscreen</button>
+  </div>
+  <div class="watermark" aria-label="Developer: Blazing Beaver. Latest version: v1.33.0. Last Updated On: Dec 27, 2026">Developer: Blazing Beaver<br>Latest version: v1.33.0<br>Last Updated On: Dec 27, 2026</div>
+</div>
+
+<div id="skillmodal" role="dialog" aria-modal="true">
+  <div class="box glass" id="skillbox"></div>
+</div>
+
+<div id="menupopup" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="glass menubox">
+    <div id="menuview">
+      <h2>Menu</h2>
+      <button id="homebtn" type="button" class="pillbtn primary">Home page</button>
+      <button id="rulesbtn" type="button" class="pillbtn glass">Game Rule</button>
+      <button id="settingsbtn" type="button" class="pillbtn glass">Setting</button>
+      <button id="resumebtn" type="button" class="pillbtn glass">Resume</button>
+    </div>
+    <div id="homewarn" style="display:none">
+      <h2>Leave this game?</h2>
+      <p>You will lose the progress of the current game.</p>
+      <button id="confirmhome" type="button" class="pillbtn primary">Go to home page</button>
+      <button id="cancelhome" type="button" class="pillbtn glass">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="rulesview" role="dialog" aria-modal="true" aria-label="Game Rule">
+  <div class="glass panelbox">
+    <div class="panelhead">
+      <h2>Game Rule</h2>
+      <button id="closerules" type="button" class="pillbtn glass">Close</button>
+    </div>
+    <div id="rulesbody" tabindex="0"></div>
+  </div>
+</div>
+
+<div id="settingsview" role="dialog" aria-modal="true" aria-label="Setting">
+  <div class="glass panelbox">
+    <div class="panelhead">
+      <h2>Setting</h2>
+      <button id="closesettings" type="button" class="pillbtn glass">Close</button>
+    </div>
+    <div id="settingsbody"></div>
+  </div>
+</div>
+
+
+<div id="statsview" role="dialog" aria-modal="true" aria-label="Stats">
+  <div class="glass panelbox statsbox">
+    <div class="panelhead">
+      <h2>Stats</h2>
+      <button id="closestats" type="button" class="pillbtn glass">Close</button>
+    </div>
+    <div id="statsbody"></div>
+  </div>
+</div>
+
+<div id="gameover" role="dialog" aria-modal="true" aria-label="Game over">
+  <div class="glass menubox overbox">
+    <h2 id="overtitle">Game over</h2>
+    <p id="overtext"></p>
+    <div id="overstats" aria-label="End of game statistics"></div>
+    <div class="overactions">
+      <button id="playagainbtn" type="button" class="pillbtn primary">Play again</button>
+      <button id="overhomebtn" type="button" class="pillbtn glass">Home</button>
+    </div>
+  </div>
+</div>
+
+<div id="rolepopup" class="glass" role="menu" aria-label="Label this player">
+  <button type="button" class="unknown" data-role="Unknown">Unknown</button>
+  <button type="button" class="minister" data-role="Minister">Minister</button>
+  <button type="button" class="rebel" data-role="Rebel">Rebel</button>
+  <button type="button" class="turncoat" data-role="Turncoat">Turncoat</button>
+</div>
+
+<aside id="logdrawer" class="glass" aria-label="Game log">
+  <h2>Game log</h2>
+  <div id="log"></div>
+  <button id="lognew" type="button" class="pillbtn primary" style="display:none">New entries</button>
+  <button id="closelog" type="button" class="pillbtn glass">Close</button>
+</aside>
+
+<div id="sheet" role="dialog" aria-modal="true">
+  <div class="box glass" id="sheetbox"></div>
+</div>
+
+<div id="fxlayer" aria-hidden="true">
+  <svg id="arrowlayer" aria-hidden="true"></svg>
+</div>
+
+<script src="./src/bundle.js"></script>
+</body>
+</html>

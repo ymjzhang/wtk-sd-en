@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#171310">
+<title>Sanguosha Table UI Prototype</title>
+<style>
+  :root{
+    --ink:#f3ead9; --muted:#cbbfa5; --gold:#e8c98a; --accent:#c8452c; --good:#8fc97f;
+    --wei:#2f5d8f; --shu:#a83226; --wu:#2e7d46; --neutral:#6d6d6d;
+    --glass:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 45%,rgba(255,255,255,.12));
+    --glassline:rgba(255,255,255,.38);
+    --dock:clamp(156px,36dvh,238px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden;color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;background:#141a18}
+  body{background:linear-gradient(rgba(8,12,11,.18),rgba(8,12,11,.42)),
+    url('../../assets/table-background.webp') center/cover no-repeat fixed}
+  button{font:inherit;color:var(--ink);cursor:pointer}
+  .glass{background:var(--glass);border:1px solid var(--glassline);border-radius:16px;
+    backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
+    box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12)}
+  #rotate{display:none}
+  #app{height:100dvh;display:flex;flex-direction:column;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  header{height:38px;flex:0 0 38px;display:flex;align-items:center;gap:10px;padding:2px 12px}
+  header .title{font-weight:bold;letter-spacing:.07em;white-space:nowrap;text-shadow:0 1px 6px #000}
+  header .phase{flex:1;text-align:center;color:var(--muted);font-size:.92rem;white-space:nowrap;text-shadow:0 1px 6px #000}
+  header .phase b{color:#fff}
+  header button{min-height:30px;padding:3px 12px;font-size:.88rem;border-radius:999px}
+  #table{position:relative;flex:1;min-height:0;margin:0 6px}
+
+  /* General tile: 10 percent kingdom rail, 90 percent art */
+  .seat{position:absolute;width:clamp(138px,17.5vw,202px);cursor:pointer;border-radius:13px}
+  .seat .tile{aspect-ratio:5/6}
+  .seat.dim{opacity:.52}
+  .tile{position:relative;display:flex;width:100%;height:100%;border-radius:13px;overflow:hidden;
+    border:2px solid rgba(255,255,255,.28);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+  .seat.current .tile,#me.current .tile{border-color:#7cfc00;
+    box-shadow:0 0 0 4px #7cfc00,0 0 36px 11px rgba(124,252,0,.96),0 18px 36px rgba(0,0,0,.68)}
+  .seat.targetable .tile{border-color:#f2c93c;
+    box-shadow:0 0 0 4px #f2c93c,0 0 36px 11px rgba(242,201,60,.97),0 18px 36px rgba(0,0,0,.68)}
+  .seat.chosen .tile{border-color:#ff4d00;
+    box-shadow:0 0 0 5px #ff4d00,0 0 40px 13px rgba(255,77,0,.98),0 18px 36px rgba(0,0,0,.68)}
+  .rail{flex:0 0 10%;display:flex;flex-direction:column;align-items:center;padding:5px 0 6px;gap:6px;
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.25),inset 1px 0 0 rgba(255,255,255,.2)}
+  .rail.wei{background:linear-gradient(180deg,#4778ad,var(--wei) 55%,#21476e)}
+  .rail.shu{background:linear-gradient(180deg,#c44a3a,var(--shu) 55%,#7c241b)}
+  .rail.wu{background:linear-gradient(180deg,#43a05e,var(--wu) 55%,#1f5c33)}
+  .rail.neutral{background:linear-gradient(180deg,#8b8b8b,var(--neutral) 55%,#4c4c4c)}
+  .kmark{writing-mode:vertical-rl;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(255,255,255,.92);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .orbs{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+  .orb{width:13px;height:13px;border-radius:50%;
+    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35),inset 2px 3px 4px rgba(255,255,255,.75),0 1px 3px rgba(0,0,0,.5)}
+  .orb.hp-high{background:radial-gradient(circle at 32% 28%,#d9ffd2,#57c84f 45%,#1e7a2c)}
+  .orb.hp-mid{background:radial-gradient(circle at 32% 28%,#fff6c9,#f2c93c 48%,#a97b08)}
+  .orb.hp-low{background:radial-gradient(circle at 32% 28%,#ffd2c4,#e5482f 48%,#8f1d10)}
+  .orb.lost{background:radial-gradient(circle at 38% 32%,#9a9a9a,#5c5c5c 58%,#3d3d3d);
+    border:1px solid rgba(220,220,220,.75);
+    box-shadow:inset 0 3px 6px rgba(0,0,0,.75),inset 0 -2px 3px rgba(255,255,255,.28),0 1px 3px rgba(0,0,0,.5)}
+  .handfan{position:absolute;left:-8px;bottom:-8px;width:38px;height:34px;z-index:5;pointer-events:none;
+    filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+  .handfan .fan-card{position:absolute;left:10px;bottom:2px;width:17px;height:24px;border-radius:3px;
+    background:linear-gradient(150deg,#fffdf4,#e9dcc0);border:1.5px solid #7a5a2d;transform-origin:50% 92%}
+  .handfan .fan-card.a{transform:rotate(-24deg)}
+  .handfan .fan-card.b{transform:rotate(16deg)}
+  .handfan .fan-count{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);
+    font-weight:bold;font-size:.92rem;color:#171310;text-shadow:0 1px 0 #fff}
+  .artwrap{flex:1;position:relative;min-width:0}
+  .artwrap>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+  .gname{position:absolute;top:6px;left:6px;max-width:57%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    padding:3px 11px;border-radius:999px;font-weight:bold;font-size:.88rem;letter-spacing:.03em;color:#fff;
+    text-shadow:0 1px 5px rgba(0,0,0,.75);background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.09));
+    border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(9px) saturate(1.6);
+    -webkit-backdrop-filter:blur(9px) saturate(1.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 14px rgba(0,0,0,.3)}
+  .rolelabel{display:block;width:max-content;max-width:100%;margin:0 0 5px auto;border-radius:9px;padding:2px 10px;font-size:.76rem;font-weight:bold;
+    background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,255,255,.62));
+    border:1px solid rgba(255,255,255,.75);backdrop-filter:blur(9px) saturate(1.5);
+    -webkit-backdrop-filter:blur(9px) saturate(1.5);
+    box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(0,0,0,.32)}
+  .rolelabel.unknown{color:#3d3d3d}.rolelabel.minister{color:#D98A16}.rolelabel.rebel{color:#2E8B57}
+  .rolelabel.turncoat{color:#2B5B84}.rolelabel.monarch{color:#C82828}
+  .delayedstack{position:absolute;top:39px;left:5px;right:5px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+  .equipstack{position:absolute;left:5px;right:5px;bottom:5px;display:flex;flex-direction:column;gap:3px}
+  .equip,.delayed{display:flex;align-items:center;gap:5px;font-size:.7rem;line-height:1.25;color:#fff;
+    border-radius:8px;padding:2px 7px;background:linear-gradient(135deg,rgba(20,16,12,.62),rgba(20,16,12,.42));
+    border:1px solid rgba(255,255,255,.34);backdrop-filter:blur(9px) saturate(1.5);
+    -webkit-backdrop-filter:blur(9px) saturate(1.5);text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden}
+  .equip .icon{display:inline-flex;align-items:center;color:#fff}
+  .equip .icon svg{width:14px;height:14px;fill:#fff;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  .equip .icon svg.weapon{width:16.1px;height:16.1px;margin:-1.05px 0;transform:rotate(18deg)}
+  .equip .icon svg.horse{width:12.24px;height:12.24px}
+  .equip .sr{font-weight:bold;color:#171310;background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(255,255,255,.50));
+    border-radius:5px;padding:0 5px}
+  .equip .sr.red{color:#C82828}
+  .equip .ename{overflow:hidden;text-overflow:ellipsis}
+  .delayed{max-width:100%;font-weight:bold}
+  .equip .detail{margin-left:auto;color:var(--gold);font-weight:bold}
+  #seat-left{left:8px;top:50%;transform:translateY(-56%)}
+  #seat-right{right:8px;top:50%;transform:translateY(-56%)}
+  #seat-top-left{left:30%;top:4px;transform:translateX(-50%)}
+  #seat-top-right{left:70%;top:4px;transform:translateX(-50%)}
+
+  #center{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:14px}
+  .pile{text-align:center;color:#fff;font-size:.72rem;text-shadow:0 1px 5px #000}
+  .pile .box{width:50px;height:68px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem;font-weight:bold;color:var(--gold)}
+  .pile .box.discard{color:#2b2118;font-size:.68rem;padding:4px;text-align:center;
+    background:linear-gradient(135deg,rgba(246,239,221,.94),rgba(246,239,221,.78))}
+  #played{min-width:150px;text-align:center;color:#fff;font-size:.9rem;text-shadow:0 1px 6px #000;
+    display:flex;align-items:center;justify-content:center}
+  .showcard{width:clamp(104px,13vw,142px);aspect-ratio:5/7;display:flex;flex-direction:column;gap:2px;
+    padding:7px 8px 6px;text-align:left;color:#171310;border-radius:12px;
+    background:radial-gradient(ellipse at 50% 38%,#f8efdb,#efdfc0 62%,#e2cda2);
+    border:2px solid #8a6d3b;box-shadow:0 16px 36px rgba(0,0,0,.55),inset 0 0 0 1px rgba(122,90,45,.55);
+    animation:played-in .28s ease}
+  @keyframes played-in{from{transform:translateY(26px) scale(.82);opacity:0}to{transform:none;opacity:1}}
+  .showcard .cardhead{min-height:34px}
+  .showcard .suitrank{display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:bold;color:#171310}
+  .showcard .cname{font-weight:bold;font-size:.95rem;line-height:1.12;padding-top:2px;color:#171310}
+  .showcard.redsuit .suitrank,.showcard.redsuit .cname{color:#b23a2e}
+  .showcard .art{flex:1;position:relative;min-height:0;margin:0 -3px}
+  .showcard .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+    -webkit-mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 56%,transparent 99%);
+    mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 56%,transparent 99%)}
+  .showcard .cardfoot{display:flex;justify-content:space-between}
+  .showcard .ctype{color:#6d5b40;font-size:.64rem;font-weight:bold;text-transform:uppercase;letter-spacing:.08em}
+  .showcard .crange{color:#6d5b40;font-size:.64rem;font-weight:bold}
+  #promptbar{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+    max-width:94%;border-radius:999px;padding:5px 6px 5px 16px}
+  #prompt{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  #prompt b{color:var(--gold)}
+  .pillbtn{border-radius:999px;padding:6px 15px;min-height:34px}
+  .pillbtn.primary{background:linear-gradient(135deg,#d8563c,#a83226);border:1px solid rgba(255,255,255,.45);
+    color:#fff;font-weight:bold;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 5px 16px rgba(0,0,0,.35)}
+  .pillbtn:disabled{opacity:.42;cursor:default}
+
+  /* Human area: liquid glass floating over the background */
+  #dock{flex:0 0 var(--dock);display:flex;gap:10px;margin:4px 10px 10px;padding:10px;border-radius:24px}
+  #me{position:relative;flex:0 0 auto;width:max-content;height:100%;display:flex;flex-direction:column;cursor:pointer}
+  #me .tile{align-self:flex-start;height:calc(100% - 30px);width:auto;aspect-ratio:5/6;min-height:0}
+  #handwrap{flex:1;min-width:0;display:flex;flex-direction:column}
+  #handlabel{display:flex;justify-content:space-between;color:#fff;font-size:.8rem;padding:0 4px 4px;
+    text-shadow:0 1px 5px rgba(0,0,0,.65)}
+  #hand{flex:1;display:flex;gap:8px;align-items:stretch;min-height:0}
+  .card{flex:1 1 0;max-width:140px;min-width:60px;position:relative;overflow:hidden;padding:7px 8px 6px;text-align:left;
+    display:flex;flex-direction:column;gap:2px;min-height:0;color:#171310;
+    background:radial-gradient(ellipse at 50% 38%,#f8efdb,#efdfc0 62%,#e2cda2);
+    border:2px solid #8a6d3b;border-radius:12px;
+    box-shadow:0 8px 20px rgba(0,0,0,.42),inset 0 0 0 1px rgba(122,90,45,.55),inset 0 0 22px rgba(150,116,64,.35);
+    transition:transform .15s ease,box-shadow .15s ease}
+  .card:hover{transform:translateY(-6px)}
+  .card.selected{border-color:var(--accent);transform:translateY(-14px);box-shadow:0 14px 28px rgba(0,0,0,.5)}
+  .card.unusable{filter:grayscale(1);opacity:.48;cursor:not-allowed}
+  .card.unusable:hover{transform:none}
+  .cardhead{display:flex;align-items:flex-start;gap:7px;min-height:36px}
+  .card .suitrank{display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:bold;color:#171310}
+  .card .suitrank .suit{font-size:1rem}
+  .card .suitrank .rank{font-size:.92rem}
+  .card.redsuit .suitrank,.card.redsuit .cname{color:#b23a2e}
+  .card .cname{font-weight:bold;font-size:.98rem;line-height:1.12;padding-top:2px;color:#171310}
+  .card .art{flex:1;position:relative;min-height:0;margin:0 -3px}
+  .card .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+    -webkit-mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 56%,transparent 99%);
+    mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 56%,transparent 99%)}
+  .cardfoot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .card .ctype{color:#6d5b40;font-size:.66rem;font-weight:bold;text-transform:uppercase;letter-spacing:.08em}
+  .card .crange{color:#6d5b40;font-size:.66rem;font-weight:bold}
+  #actions{flex:0 0 106px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+  #actions button{width:100%}
+  #skillbtn{transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+  #skillbtn.skill-ready{background:linear-gradient(180deg,#ffedb5,#f3d98b 55%,#e8c98a);
+    border:1px solid #c9a24d;color:#4a3510;font-weight:bold;
+    box-shadow:0 5px 0 #a97b08,0 11px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.9)}
+  #skillbtn.skill-ready:hover{transform:translateY(-1px);
+    box-shadow:0 6px 0 #a97b08,0 13px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.9)}
+  #skillbtn.skill-on{background:linear-gradient(180deg,#eec25e,#d9a441 60%,#c98f2e);
+    border:1px solid #a97b08;color:#3d2a08;font-weight:bold;transform:translateY(4px);
+    box-shadow:0 1px 0 #8a6206,0 4px 10px rgba(0,0,0,.4),inset 0 3px 8px rgba(90,60,5,.45)}
+  #skillbtn.skill-unusable{background:var(--glass);border:1px solid var(--glassline);
+    color:rgba(243,234,217,.55);opacity:.6;cursor:not-allowed;box-shadow:none;
+    backdrop-filter:blur(14px) saturate(.4);-webkit-backdrop-filter:blur(14px) saturate(.4)}
+
+  #rolepopup{position:fixed;z-index:60;display:none;flex-direction:column;gap:2px;padding:6px;border-radius:14px;min-width:132px}
+  #rolepopup.open{display:flex}
+  #rolepopup button{text-align:left;border:0;background:transparent;border-radius:9px;padding:7px 11px;font-weight:bold;font-size:.92rem}
+  #rolepopup button:hover{background:rgba(255,255,255,.22)}
+  #rolepopup .unknown{color:#d8d8d8}#rolepopup .minister{color:#D98A16}
+  #rolepopup .rebel{color:#2E8B57}#rolepopup .turncoat{color:#2B5B84}
+  #logdrawer{position:fixed;top:0;right:0;height:100dvh;width:min(340px,86vw);z-index:40;padding:16px;
+    border-radius:0;transform:translateX(105%);transition:transform .2s ease;display:flex;flex-direction:column;gap:8px}
+  #logdrawer.open{transform:none}
+  #logdrawer h2{margin:0;font-size:1.05rem}
+  #log{flex:1;overflow-y:auto;font-size:.92rem;line-height:1.45}
+  #log div{margin:4px 0}
+  #log .head{color:var(--gold);font-weight:bold;margin-top:10px}
+  #sheet{position:fixed;inset:0;background:rgba(8,10,9,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+  #sheet.open{display:flex}
+  #sheet .box{max-width:520px;width:100%;max-height:88dvh;overflow-y:auto;padding:18px;border-radius:20px}
+  #sheet h2{margin:0 0 2px}
+  #sheet .sub{color:var(--muted);margin-bottom:10px}
+  #sheet .skill{margin:10px 0}
+  #sheet .skill b{color:var(--gold)}
+  #sheet .carddetail{text-align:center}
+  #sheet .carddetail img{width:min(240px,70%);aspect-ratio:5/6;object-fit:cover;border-radius:12px;
+    -webkit-mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 58%,transparent 99%);
+    mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 58%,transparent 99%)}
+  #sheet .carddetail .meta{color:var(--muted);margin:6px 0}
+  #sheet .carddetail .effect{font-size:1.02rem;line-height:1.55;margin:10px 0 16px;text-align:left}
+
+
+  /* Skill activation prompt and Stargazing */
+  #skillmodal{position:fixed;inset:0;z-index:58;display:none;align-items:center;justify-content:center;
+    background:rgba(8,10,9,.55);padding:14px}
+  #skillmodal.open{display:flex}
+  #skillmodal .box{border-radius:22px;padding:18px 20px;max-width:96vw;max-height:92dvh;overflow:auto}
+  #skillmodal h2{margin:0 0 4px;font-size:1.25rem}
+  #skillmodal .sub{color:var(--muted);margin-bottom:12px}
+  #skillmodal .btnrow{display:flex;gap:10px;justify-content:center;margin-top:14px}
+  #skillmodal .btnrow .pillbtn{min-width:96px;min-height:40px}
+  .sgrow{display:flex;align-items:center;gap:8px;margin:8px 0}
+  .sglabel{flex:0 0 86px;text-align:right;font-weight:bold;color:var(--gold);font-size:.85rem}
+  .sgslot{flex:0 0 auto;width:min(104px,15vw);aspect-ratio:5/7;border:2px dashed rgba(232,201,138,.45);
+    border-radius:12px;display:flex}
+  .sgslot.dragover{border-color:#f2c93c;background:rgba(242,201,60,.16)}
+  .sgcard{flex:1;cursor:grab}
+  .sgcard:hover{transform:none}
+  .sgcard.picked{border-color:#f2c93c;box-shadow:0 0 0 3px #f2c93c,0 10px 24px rgba(0,0,0,.5)}
+  .sgcard .cname{font-size:.82rem}
+  .sgcard .cardhead{min-height:28px}
+
+  /* Start, mode, and general selection screens */
+  .screen{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 18px)
+      calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 18px);
+    background:linear-gradient(rgba(8,12,11,.30),rgba(8,12,11,.58))}
+  .screen.open{display:flex}
+  .screen h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);letter-spacing:.14em;text-align:center;
+    text-shadow:0 3px 18px #000,0 0 42px rgba(232,201,138,.35)}
+  .screen .tagline{text-align:center;color:var(--muted);margin:4px 0 0;text-shadow:0 1px 6px #000}
+  .modewrap{flex:1;display:flex;align-items:center;justify-content:center;gap:22px;min-height:0}
+  .modecard{width:min(340px,42vw);padding:22px 24px;border-radius:24px;text-align:left;
+    transition:transform .15s ease,box-shadow .15s ease}
+  .modecard:hover{transform:translateY(-4px)}
+  .modecard.selected{border-color:#f2c93c;box-shadow:0 0 0 3px #f2c93c,0 0 34px 8px rgba(242,201,60,.75)}
+  .modecard .big{font-size:2.2rem;font-weight:bold;color:#fff}
+  .modecard .sub{color:var(--gold);font-weight:bold;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
+  .modecard p{color:var(--ink);line-height:1.55;margin:10px 0 0}
+  .modecard .roles{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+  .rolechip{border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:bold;
+    background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,255,255,.62))}
+  .screenfoot{display:flex;align-items:center;justify-content:center;gap:12px}
+  .screenfoot .pillbtn{min-height:44px;padding:8px 28px;font-size:1.02rem}
+  #selectscreen h1{font-size:clamp(1.4rem,3.4vw,2rem)}
+  .yourrole{text-align:center;margin-top:6px;font-size:1rem;text-shadow:0 1px 6px #000}
+  .yourrole .rolechip{font-size:.95rem;padding:3px 14px}
+  .filters{display:flex;justify-content:center;gap:8px;margin:10px 0}
+  .filters button{border-radius:999px;padding:4px 16px;min-height:32px}
+  .filters button.selected{border-color:#f2c93c;color:#fff;font-weight:bold;
+    box-shadow:0 0 0 2px #f2c93c,0 0 18px 4px rgba(242,201,60,.65)}
+  .selectwrap{flex:1;display:flex;gap:16px;min-height:0}
+  #generalgrid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));
+    gap:10px;overflow-y:auto;padding:6px;align-content:start}
+  .gpick{position:relative;border-radius:13px;overflow:hidden;padding:0;border:2px solid rgba(255,255,255,.28);
+    background:#222;aspect-ratio:5/6;text-align:left;transition:transform .13s ease,box-shadow .13s ease}
+  .gpick:hover{transform:translateY(-3px)}
+  .gpick.selected{border-color:#f2c93c;box-shadow:0 0 0 3px #f2c93c,0 0 26px 7px rgba(242,201,60,.85)}
+  .gpick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center}
+  .gpick .railbar{position:absolute;left:0;top:0;bottom:0;width:10%}
+  .gpick .railbar.wei{background:var(--wei)}.gpick .railbar.shu{background:var(--shu)}
+  .gpick .railbar.wu{background:var(--wu)}.gpick .railbar.neutral{background:var(--neutral)}
+  .gpick .gname{max-width:82%}
+  .gpick .ghp{position:absolute;right:6px;bottom:6px;border-radius:999px;padding:1px 9px;font-size:.72rem;
+    font-weight:bold;color:#fff;background:rgba(20,16,12,.66);border:1px solid rgba(255,255,255,.4)}
+  #generaldetail{flex:0 0 min(320px,34vw);padding:16px;border-radius:20px;overflow-y:auto}
+  #generaldetail img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top center;border-radius:14px;
+    border:2px solid rgba(255,255,255,.3)}
+  #generaldetail h2{margin:10px 0 2px}
+  #generaldetail .sub{color:var(--muted);margin-bottom:8px}
+  #generaldetail .skill{margin:9px 0;line-height:1.45}
+  #generaldetail .skill b{color:var(--gold)}
+  body.mode8 .seat{width:clamp(104px,12.5vw,148px)}
+  body.mode8 .gname{font-size:.74rem;padding:2px 8px}
+  body.mode8 .equip{font-size:.6rem;padding:1px 6px}
+  body.mode8 .orb{width:11px;height:11px}
+  body.mode8 #center{top:54%}
+  #seat-left-top{left:8px;top:26%;transform:translateY(-50%)}
+  #seat-left-bottom{left:8px;top:74%;transform:translateY(-50%)}
+  #seat-right-top{right:8px;top:26%;transform:translateY(-50%)}
+  #seat-right-bottom{right:8px;top:74%;transform:translateY(-50%)}
+  #seat-top-center{left:50%;top:4px;transform:translateX(-50%)}
+  body.mode8 #seat-top-left{left:27%}
+  body.mode8 #seat-top-right{left:73%}
+
+  #startscreen{background:linear-gradient(rgba(10,16,20,.06),rgba(10,16,20,.34)),
+    url('../../assets/start-art.webp') center/cover no-repeat}
+  #startscreen h1{color:#17303a;text-shadow:0 1px 0 rgba(255,255,255,.65),0 4px 26px rgba(255,255,255,.5)}
+  #startscreen .tagline{color:#274b57;font-size:clamp(1rem,2.4vw,1.35rem);letter-spacing:.22em;
+    text-transform:uppercase;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+  #startscreen .modecard{width:min(330px,42vw);text-align:center;padding:20px 22px}
+  #startscreen .modecard .big{font-size:clamp(1.35rem,3vw,1.9rem);color:#17303a;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+  #startscreen .modecard .roles{justify-content:center}
+  .emptytile{aspect-ratio:5/6;border-radius:13px;border:2px dashed rgba(255,255,255,.5);
+    background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+    backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;
+    text-shadow:0 1px 6px #000}
+  .emptytile .seatno{font-size:2rem;font-weight:bold;color:var(--gold)}
+  .emptytile .seatlabel{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+  #me .emptytile{height:calc(100% - 30px);aspect-ratio:5/6}
+  #setup{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;
+    width:min(720px,92%);max-height:92%;overflow-y:auto;padding:18px 22px;border-radius:24px;text-align:center}
+  #setup .step{color:var(--gold);letter-spacing:.18em;text-transform:uppercase;font-size:.76rem;font-weight:bold}
+  #setup h2{margin:4px 0 6px;font-size:1.45rem}
+  #setup p{margin:6px auto 12px;line-height:1.55;max-width:560px}
+  #setup .choices{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:10px 0 14px}
+  #setup .gpick{width:clamp(104px,15vw,138px);flex:0 0 auto}
+  #setup .bigrole{font-size:1.6rem;margin:12px 0}
+  #setup .bigrole .rolechip{font-size:1.3rem;padding:5px 22px}
+  #setup .monarchshow{display:flex;justify-content:center;margin:8px 0 12px}
+  #setup .monarchshow .gpick{width:clamp(128px,17vw,164px)}
+
+  #startscreen .modecard{width:min(300px,40vw);height:196px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px}
+  #startscreen .modecard .modeline{font-size:1.05rem;letter-spacing:.3em;text-transform:uppercase;
+    color:#274b57;font-weight:bold}
+  #startscreen .modecard .roles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px}
+  #setup .pickwrap{display:flex;gap:16px;align-items:flex-start;text-align:left}
+  #setup .choices{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;
+    gap:12px;margin:4px 0}
+  #setup .pickdetail{flex:1;min-width:190px;border-radius:16px;padding:13px 15px;
+    background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.07));
+    border:1px solid rgba(255,255,255,.38)}
+  #setup .pickdetail h3{margin:0 0 2px;font-size:1.15rem}
+  #setup .pickdetail .sub{color:var(--muted);margin-bottom:8px}
+  #setup .pickdetail .skill{margin:8px 0;line-height:1.45;font-size:.94rem}
+  #setup .pickdetail .skill b{color:var(--gold)}
+  #setup .confirmrow{margin-top:14px;text-align:center}
+  @media (max-height:460px){
+    header{height:32px;flex-basis:32px}
+    .seat{width:clamp(118px,16.5vw,160px)}
+    #me .tile{height:calc(100% - 25px)}
+    .delayedstack{top:34px}
+    .delayed{font-size:.62rem;padding:1px 6px}
+    .gname{font-size:.76rem;padding:2px 8px}
+    .rolelabel{font-size:.66rem;padding:1px 7px}
+    .equip{font-size:.62rem;padding:1px 6px}
+    .orb{width:11px;height:11px}
+    .pile .box{width:42px;height:56px}
+    #center{top:58%}
+    .showcard{width:84px}
+  }
+  @media (orientation:portrait){
+    #app{display:none}
+    #rotate{display:flex;height:100dvh;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+      text-align:center;padding:28px}
+    #rotate .phone{font-size:4rem;animation:tilt 1.8s ease-in-out infinite}
+    @keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+    #rotate h1{margin:0;font-size:1.5rem}
+    #rotate p{margin:0;color:var(--muted);max-width:320px;line-height:1.5}
+  }
+</style>
+</head>
+<body>
+<div id="rotate">
+  <div class="phone">▯</div>
+  <h1>Turn your phone sideways</h1>
+  <p>Sanguosha plays in landscape. The wider table gives every general and card room to breathe.</p>
+</div>
+
+<div id="app">
+  <header>
+    <div class="title">SANGUOSHA</div>
+    <div class="phase" id="phase"><b>Your turn</b> · Play phase</div>
+    <button id="menubtn" type="button" class="glass">Menu</button>
+    <button id="logbtn" type="button" class="glass">Log</button>
+    <button id="fullbtn" type="button" class="glass">Fullscreen</button>
+  </header>
+
+  <main id="table" aria-label="Game table">
+    <div id="seats"></div>
+    <div id="center">
+      <div class="pile"><div class="box glass" id="deckcount">71</div>Deck</div>
+      <div id="played">Select a card from your hand.</div>
+      <div class="pile"><div class="box discard" id="discardtop">Dodge<br>♦ 8</div>Discard</div>
+    </div>
+    <div id="setup" class="glass" style="display:none"></div>
+    <div id="promptbar" class="glass">
+      <div id="prompt">Your <b>Play phase</b>. Select a card.</div>
+      <button id="cancelbtn" type="button" class="pillbtn glass" disabled>Cancel</button>
+      <button id="confirmbtn" type="button" class="pillbtn primary" disabled>Confirm</button>
+    </div>
+  </main>
+
+  <section id="dock" class="glass" aria-label="Your area">
+    <div id="me"></div>
+    <div id="handwrap">
+      <div id="handlabel"><span>Your hand</span><span id="handcount"></span></div>
+      <div id="hand"></div>
+    </div>
+    <div id="actions">
+      <button id="skillbtn" type="button" class="pillbtn skill-ready">Braveheart</button>
+      <button id="endbtn" type="button" class="pillbtn primary">End turn</button>
+    </div>
+  </section>
+</div>
+
+
+<div id="startscreen" class="screen open" aria-label="Start screen">
+  <h1>SANGUOSHA</h1>
+  <p class="tagline">Wars of The Three Kingdoms</p>
+  <div class="modewrap">
+    <button type="button" class="modecard glass selected" data-mode="5">
+      <div class="big">Five-Player</div><div class="modeline">Mode</div>
+      <div class="roles"><span class="rolechip" style="color:#C82828">Monarch ×1</span>
+      <span class="rolechip" style="color:#D98A16">Minister ×1</span>
+      <span class="rolechip" style="color:#2E8B57">Rebel ×2</span>
+      <span class="rolechip" style="color:#2B5B84">Turncoat ×1</span></div>
+    </button>
+    <button type="button" class="modecard glass" data-mode="8">
+      <div class="big">Eight-Player</div><div class="modeline">Mode</div>
+      <div class="roles"><span class="rolechip" style="color:#C82828">Monarch ×1</span>
+      <span class="rolechip" style="color:#D98A16">Minister ×2</span>
+      <span class="rolechip" style="color:#2E8B57">Rebel ×4</span>
+      <span class="rolechip" style="color:#2B5B84">Turncoat ×1</span></div>
+    </button>
+  </div>
+  <div class="screenfoot">
+    <button id="startbtn" type="button" class="pillbtn primary">Confirm</button>
+  </div>
+</div>
+
+
+<div id="skillmodal" role="dialog" aria-modal="true">
+  <div class="box glass" id="skillbox"></div>
+</div>
+<div id="menupopup" role="dialog" aria-modal="true" style="display:none;position:fixed;inset:0;z-index:55;background:rgba(8,10,9,.5);align-items:center;justify-content:center">
+  <div class="glass" style="padding:20px 22px;border-radius:20px;text-align:center;min-width:240px">
+    <div id="menuview">
+      <h2 style="margin:0 0 14px">Menu</h2>
+      <button id="homebtn" type="button" class="pillbtn primary" style="display:block;width:100%;margin-bottom:9px">Home page</button>
+      <button id="resumebtn" type="button" class="pillbtn glass" style="display:block;width:100%">Resume</button>
+    </div>
+    <div id="homewarn" style="display:none">
+      <h2 style="margin:0 0 10px">Leave this game?</h2>
+      <p style="margin:0 0 16px;line-height:1.5">You will lose the progress of the current game.</p>
+      <button id="confirmhome" type="button" class="pillbtn primary" style="display:block;width:100%;margin-bottom:9px">Go to home page</button>
+      <button id="cancelhome" type="button" class="pillbtn glass" style="display:block;width:100%">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="rolepopup" class="glass" role="menu" aria-label="Label this player">
+  <button type="button" class="unknown" data-role="Unknown">Unknown</button>
+  <button type="button" class="minister" data-role="Minister">Minister</button>
+  <button type="button" class="rebel" data-role="Rebel">Rebel</button>
+  <button type="button" class="turncoat" data-role="Turncoat">Turncoat</button>
+</div>
+
+<aside id="logdrawer" class="glass" aria-label="Game log">
+  <h2>Game log</h2>
+  <div id="log"></div>
+  <button id="closelog" type="button" class="pillbtn glass">Close</button>
+</aside>
+
+<div id="sheet" role="dialog" aria-modal="true">
+  <div class="box glass" id="sheetbox"></div>
+</div>
+
+<script>
+
+const ROSTER = [
+["Cao Cao", "Wei", 4, [["Treachery", "After taking damage, he may take the card that caused the damage."], ["Entourage", "As Monarch, he can ask willing Wei players to use or play a Dodge for him; it counts as him using or playing it. (Monarch skill)"]]],
+["Sima Yi", "Wei", 3, [["Retaliation", "After taking damage, he may take one card from the source of the damage."], ["Necromancy", "When a Judgment card is revealed, he can play a hand card on top of the Judgement card. This card then becomes the Judgement card."]]],
+["Xiahou Dun", "Wei", 4, [["Staunchness", "After taking damage, he may trigger a judgment; if the result is not a heart, the damage source must discard two hand cards or take 1 damage from Xiahou Dun."]]],
+["Zhang Liao", "Wei", 4, [["Assault", "During his draw phase, he can skip drawing from the deck to instead take one hand card from each of up to two other players. Note: Cannot target player without hand card."]]],
+["Zu Chu", "Wei", 4, [["Bared Bodied", "During the draw phase, he may draw one fewer card; if he does, his Attacks and Duels deal +1 damage this turn."]]],
+["Guo Jia", "Wei", 3, [["Jealousy of God", "After your judgment card resolves, you can obtain it."], ["Legacy", "After you take 1 damage, you look at the top two deck cards and distribute them among any players (including yourself)."]]],
+["Zhen Ji", "Wei", 3, [["Empress Dowager", "She can use or play any black-suited card as a Dodge."], ["Goddess of Luo River", "In the preparation phase she may perform a Judgement; if the judgment card is black she obtains it and may keep performing Judgements as long as the Judgement card is black-suited."]]],
+["Yue Jin", "Wei", 4, [["Dauntless", "At the end of another player's turn, he can discard a basic card to force a target to discard an equipment card; if they cannot, he deals 1 damage to them instead."]]],
+["Liu Bei", "Shu", 4, [["Benevolence", "During the play phase, he can give any number of hand cards to others; giving away two or more also heals him 1 HP."], ["Influencing", "As Monarch, he can ask willing Shu allies to play Attack for him, with him counting as the damage source. (Monarch skill)"]]],
+["Guan Yu", "Shu", 4, [["God of War", "He can treat any red-suited card as an Attack."]]],
+["Zhang Fei", "Shu", 4, [["Battle Cry", "He has no limit on how many Attack cards he can use in a turn. (passive)"]]],
+["Zhuge Liang", "Shu", 3, [["Stargazing", "In the preparation phase, look at the top X deck cards (X = number of alive players, max 5), then rearrange any number on top and put the rest on the bottom."], ["Empty Fortress Stratagem", "While he has an empty hand, he cannot be targeted by Attacks or Duels. (passive)"]]],
+["Zhao Yun", "Shu", 4, [["Braveheart", "He can interchange Attacks and Dodges: use Attack as Dodge or use Dodge as Attack."]]],
+["Ma Chao", "Shu", 4, [["Horse Riding", "He counts distances to other players as 1 less. (passive)"], ["Cavalry", "When he Attacks a target, he may perform a Judgement; if the judgment is red, the target cannot play Dodge against that Attack."]]],
+["Huang Yueying", "Shu", 3, [["Cultivation", "After using a spell card, she draws a card."], ["Wizardry", "Her spell cards ignore range limits. (passive)"]]],
+["Lady Gan", "Shu", 3, [["Divine Wisdom", "At Preparation Phase, she may discard her whole hand; if she discarded more cards than her current HP, she heals 1 HP."], ["Prudence", "Whenever she heals 1 HP, she can let another player draw a card. Two cards if that player has an empty hand."]]],
+["Sun Quan", "Wu", 4, [["Equilibrium", "Once per play phase, discard any number of cards (hand and equipment zone) to draw that many replacements."], ["Deliverance", "When another Wu player uses a Peach on him, he heals 1 extra HP. (Monarch skill, passive)"]]],
+["Gan Ning", "Wu", 4, [["Ambushment", "He can use any black-suited card as the spell card Burning Bridges."]]],
+["Lv Meng", "Wu", 4, [["Composure", "If he did not use or play any Attack during his turn, he may skip his discard phase."]]],
+["Huang Gai", "Wu", 4, [["Self Sacrifice", "During the play phase, he can voluntarily lose 1 HP to draw two cards."]]],
+["Zhou Yu", "Wu", 3, [["Heroic", "During the draw phase, he may draw one extra card."], ["Sowing Distrust", "Once per play phase, pick a player to choose a suit. The target player draws and reveals a card from Zhou Yu's hand; if the revealed suit differs from the chosen one, the target player takes 1 damage (they keep the card either way)."]]],
+["Da Qiao", "Wu", 3, [["Captivating", "She can play a diamond-suited card as the delayed spell Acedia."], ["Deflection", "When targeted by an Attack, she can discard a card to redirect that Attack to another player in her attack range. Cannot pick the source of the Attack."]]],
+["Lu Xun", "Wu", 3, [["Modesty", "He cannot be targeted by Steal or Acedia. (passive)"], ["Second Wind", "Whenever he loses his last hand card, he draws one card."]]],
+["Sun Shangxiang", "Wu", 3, [["Betrothment", "Once per play phase, discard two hand cards and pick an injured male player; both heal 1 HP."], ["Daredevil", "When she loses an equipped equipment card, she draws two cards."]]],
+["Hua Tuo", "Neutral", 3, [["First Aid", "Outside his own turn, he can use red-suited cards as Peaches."], ["Prodigal Healer", "Once per play phase, discard a hand card to heal an injured player for 1 HP."]]],
+["Lv Bu", "Neutral", 4, [["Unrivaled", "His Attacks require two Dodges to offset, and opponents in a Duel with him must play two Attacks each time the Duel demands one. (passive)"]]],
+["Diao Chan", "Neutral", 3, [["Lust", "Once per play phase, discard a card to force two male players to Duel each other; she chooses who plays Attack first, and it cannot be negated."], ["Beauty Outshining the Moon", "In the final phase, she may draw a card."]]],
+["Hua Xiong", "Neutral", 6, [["Triumphant", "When someone damages him with a red-suited Attack, that attacker may choose to heal 1 HP or draw a card. (passive)"]]],
+["Gongsun Zan", "Neutral", 4, [["Militia", "While his HP is above 2, distances from him to others are reduced by 1; when his HP drops to 2 or less, distances from others to him increase by 1 instead. (passive)"]]],
+["Pan Feng", "Neutral", 3, [["Axe of Insanity", "After his Attack damages another player, he can move one equipment card from the target player's equipment zone to the discard pile or his own equipment zone."]]]
+].map(r => ({name:r[0], kingdom:r[1], rail:r[1].toLowerCase(), hp:r[2], max:r[2],
+  img:"../../assets/generals/" + r[0].toLowerCase().replace(/ /g,"-") + ".webp", skills:r[3]}));
+const ROLE_SETS = {5:["Monarch","Minister","Rebel","Rebel","Turncoat"],
+  8:["Monarch","Minister","Minister","Rebel","Rebel","Rebel","Rebel","Turncoat"]};
+const SEATS = {5:[["right",1],["top-right",2],["top-left",2],["left",1]],
+  8:[["right-bottom",1],["right-top",2],["top-right",3],["top-center",4],
+     ["top-left",3],["left-top",2],["left-bottom",1]]};
+let playerCount = 5, myRole = "Rebel", pickedGeneral = "Zhao Yun", kingdomFilter = "All";
+function shuffled(a){ const x = a.slice();
+  for(let i = x.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1));
+    [x[i],x[j]] = [x[j],x[i]]; } return x; }
+let opponents = [
+  {id:"left", distance:1, name:"Diao Chan", img:"../../assets/generals/diao-chan.webp", kingdom:"Neutral", rail:"neutral",
+   hp:3, max:3, hand:4, role:"Unknown", guess:"Unknown", equip:[], judge:["Acedia"],
+   skills:[["Lust","Once per Play phase, discard a card to force two male characters to Duel."],
+           ["Beauty Outshining the Moon","In the Final phase, you may draw a card."]]},
+  {id:"top-left", distance:2, name:"Sun Quan", img:"../../assets/generals/sun-quan.webp", kingdom:"Wu", rail:"wu",
+   hp:4, max:4, hand:5, role:"Unknown", guess:"Unknown",
+   equip:[{kind:"mount", sr:"♥ 5", red:true, name:"Red Hare", detail:"-1"}], judge:[],
+   skills:[["Equilibrium","Once per Play phase, discard any number of cards to draw that many."],
+           ["Deliverance","Monarch skill. A Peach from another Wu character heals 1 extra."]]},
+  {id:"top-right", distance:2, name:"Cao Cao", img:"../../assets/generals/cao-cao.webp", kingdom:"Wei", rail:"wei",
+   hp:3, max:4, hand:3, role:"Monarch", guess:"Monarch",
+   equip:[{kind:"weapon", sr:"♠ 6", red:false, name:"Blue Steel Sword", detail:"(2)"},
+          {kind:"armor", sr:"♠ 2", red:false, name:"Eight Trigrams", detail:""},
+          {kind:"mount", sr:"♠ 5", red:false, name:"Jue Ying", detail:"+1"}], judge:[],
+   skills:[["Treachery","After taking damage, you may take the card that caused it."],
+           ["Entourage","Monarch skill. Wei characters may play Dodge for you."]]},
+  {id:"right", distance:1, name:"Zhang Fei", img:"../../assets/generals/zhang-fei.webp", kingdom:"Shu", rail:"shu",
+   hp:2, max:4, hand:2, role:"Unknown", guess:"Unknown",
+   equip:[{kind:"weapon", sr:"♠ Q", red:false, name:"Serpent Spear", detail:"(3)"}], judge:[],
+   skills:[["Battle Cry","No limit on Attack cards in your Play phase."]]}
+];
+let me = {name:"Zhao Yun", img:"../../assets/generals/zhao-yun.webp", kingdom:"Shu", rail:"shu",
+  hp:3, max:4, role:"Rebel", guess:"Rebel", equip:[], judge:[],
+  skills:[["Braveheart","You can use or play Attack as Dodge, and Dodge as Attack."]]};
+let hand = [
+  {name:"Attack", art:"../../assets/cards/attack.webp", sr:"♠ 7", red:false, type:"Basic", text:"Deal 1 damage to a player in range.", target:true},
+  {name:"Dodge", art:"../../assets/cards/dodge.webp", sr:"♦ 6", red:true, type:"Basic", text:"Cancel an Attack against you.", target:false},
+  {name:"Peach", art:"../../assets/cards/peach.webp", sr:"♥ 8", red:true, type:"Basic", text:"Recover 1 health.", self:true},
+  {name:"Duel", art:"../../assets/cards/duel.webp", sr:"♣ A", red:false, type:"Spell", text:"Alternate playing Attack. First to fail takes 1 damage.", target:true},
+  {name:"Steal", art:"../../assets/cards/steal.webp", sr:"♠ J", red:false, type:"Spell", text:"Take a card from a player at distance 1.", target:true},
+  {name:"Something from Nothing", art:"../../assets/cards/something-from-nothing.webp", sr:"♥ 9", red:true, type:"Spell", text:"Draw 2 cards.", target:false},
+  {name:"Green Dragon Blade", art:"../../assets/cards/green-dragon-blade.webp", sr:"♠ 5", red:false, type:"Equipment", detail:"Range 3", text:"If your Attack is dodged, you may Attack again.", equip:true}
+];
+let selected = -1, chosenTarget = null, deck = 71, popupFor = null, activePlayer = "me";
+let skillOn = false;
+const $ = id => document.getElementById(id);
+function log(text, head){
+  const d = document.createElement("div"); if(head) d.className = "head";
+  d.textContent = text; $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
+}
+function orbs(p){
+  const cls = p.hp <= 1 ? "hp-low" : (p.hp === 2 ? "hp-mid" : "hp-high");
+  let out = "";
+  for(let i = 0; i < p.max; i++) out += '<span class="orb ' + (i < p.hp ? cls : "lost") + '"></span>';
+  return out;
+}
+function equipIcon(kind){
+  if(kind === "weapon") return '<svg class="weapon" viewBox="0 0 24 24" aria-label="Weapon"><path d="M13.2 1.8c3.4.7 6 3.6 6.8 7.7l-6.4 2.2-1.2-3.1L4.6 19.4 2.2 17.8 10 6.9 8.8 3.8c1.3-1.2 2.8-2 4.4-2z"/></svg>';
+  if(kind === "armor") return '<svg viewBox="0 0 24 24" aria-label="Armor"><path d="M12 1.8 20 4.6v6.2c0 5.2-3.4 9.3-8 11.4C7.4 20.1 4 16 4 10.8V4.6z"/></svg>';
+  return '<svg class="horse" viewBox="0 0 100 100" aria-label="Mount"><path d="M42.8 0 L43.8 9.1 L56.9 9.1 L62.1 11 L68 15.8 L77.1 27.4 L93.1 35.6 L98.7 42.3 L99.7 50.5 L97.4 56.2 L93.1 60.3 L87.9 62.5 L83.7 62.8 L78.4 61.5 L75.2 59.6 L70.9 54.6 L49 54.9 L61.1 63.7 L73.2 76.3 L80.7 87.7 L85.6 99.7 L2.9 99.7 L0.3 83.6 L0 64.4 L2 49.2 L5.6 36.9 L11.1 25.6 L17.6 16.7 L28.1 7.6 Z"/></svg>';
+}
+function tileHTML(p, handCount){
+  return '<div class="tile">' +
+    '<div class="rail ' + p.rail + '"><span class="kmark">' + p.kingdom + '</span>' +
+    '<span class="orbs">' + orbs(p) + '</span>' +
+    "</div>" +
+    '<div class="artwrap"><img src="' + p.img + '" alt="' + p.name + '">' +
+    '<span class="gname">' + p.name + "</span>" +
+    (p.judge.length ? '<span class="delayedstack">' +
+      p.judge.map(j => '<span class="delayed" title="Delayed spell">' + j + "</span>").join("") +
+      "</span>" : "") +
+    '<span class="equipstack">' + p.equip.map(e =>
+      '<span class="equip"><span class="icon">' + equipIcon(e.kind) + '</span>' +
+      '<span class="sr' + (e.red ? " red" : "") + '">' + e.sr + '</span>' +
+      '<span class="ename">' + e.name + "</span>" +
+      (e.detail ? '<span class="detail">' + e.detail + "</span>" : "") + "</span>").join("") +
+    "</span></div></div>" +
+    '<span class="handfan" title="Hand cards"><span class="fan-card a"></span>' +
+    '<span class="fan-card b"></span><span class="fan-count">' + handCount + "</span></span>";
+}
+function roleLabelHTML(p, clickable){
+  return '<button type="button" class="rolelabel ' + p.guess.toLowerCase() + '"' +
+    (clickable ? ' data-rolefor="' + p.id + '" title="Label this player"' : ' title="Your role"') +
+    ">" + p.guess + "</button>";
+}
+function cardUsable(c){
+  if(activePlayer !== "me") return false;
+  if(skillOn) return c.name === "Dodge";
+  if(c.name === "Negation" || c.name === "Dodge") return false;
+  if(c.name === "Peach" && me.hp >= me.max) return false;
+  return true;
+}
+function isTargetCard(c){
+  return !!(c && (c.target || (c.name === "Dodge" && skillOn)));
+}
+function eligible(p){
+  const c = hand[selected];
+  if(!isTargetCard(c)) return false;
+  if(c.name === "Attack" || (c.name === "Dodge" && skillOn)){
+    const weapon = me.equip.find(e => e.kind === "weapon");
+    const range = weapon ? parseInt(weapon.detail.replace(/[^0-9]/g,""),10) || 1 : 1;
+    return p.distance <= range;
+  }
+  if(c.name === "Steal") return p.distance <= 1;
+  return true;
+}
+function renderSeats(){
+  const wrap = $("seats"); wrap.innerHTML = "";
+  for(const p of opponents){
+    const el = document.createElement("div");
+    el.id = "seat-" + p.id;
+    el.className = "seat" + (p.id === activePlayer ? " current" : "");
+    if(selected >= 0 && isTargetCard(hand[selected]))
+      el.classList.add(eligible(p) ? "targetable" : "dim");
+    if(chosenTarget === p.id) el.classList.add("chosen");
+    el.innerHTML = roleLabelHTML(p, p.role !== "Monarch") + tileHTML(p, p.hand);
+    el.onclick = () => {
+      if(selected >= 0 && isTargetCard(hand[selected])){
+        if(!eligible(p)){
+          $("prompt").innerHTML = "<b>" + hand[selected].name + "</b> · " + p.name +
+            " is at distance " + p.distance + ", out of range.";
+          return;
+        }
+        chosenTarget = p.id; updatePrompt(); renderSeats();
+      } else inspect(p);
+    };
+    wrap.appendChild(el);
+  }
+  document.querySelectorAll("[data-rolefor]").forEach(btn => {
+    btn.onclick = ev => { ev.stopPropagation(); openRolePopup(btn.dataset.rolefor, btn); };
+  });
+}
+function renderMe(){
+  $("me").className = activePlayer === "me" ? "current" : "";
+  $("me").innerHTML = roleLabelHTML(me, false) + tileHTML(me, hand.length);
+  $("me").onclick = () => inspect(me);
+}
+function cardFaceHTML(c){
+  const parts = c.sr.split(" ");
+  return '<span class="cardhead"><span class="suitrank"><span class="suit">' + parts[0] +
+    '</span><span class="rank">' + parts[1] + '</span></span>' +
+    '<span class="cname">' + c.name + "</span></span>" +
+    '<span class="art"><img src="' + c.art + '" alt=""></span>' +
+    '<span class="cardfoot"><span class="ctype">' + c.type + "</span>" +
+    (c.detail ? '<span class="crange">' + c.detail + "</span>" : "") + "</span>";
+}
+function showPlayedCard(c){
+  $("played").innerHTML = '<div class="showcard' + (c.red ? " redsuit" : "") + '">' + cardFaceHTML(c) + "</div>";
+}
+function renderHand(){
+  $("handcount").textContent = hand.length + " cards · Hand limit " + me.hp;
+  $("hand").innerHTML = "";
+  hand.forEach((c,i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    const usable = cardUsable(c);
+    b.className = "card" + (c.red ? " redsuit" : "") + (i === selected ? " selected" : "") +
+      (usable ? "" : " unusable");
+    b.setAttribute("aria-disabled", usable ? "false" : "true");
+    if(!usable) b.title = skillOn
+      ? "Braveheart is on. Select a Dodge to play as Attack."
+      : c.name === "Peach" && me.hp >= me.max
+        ? "You are at full health."
+        : c.name + " is a reactive card. It cannot be used during your Play phase.";
+    b.innerHTML = cardFaceHTML(c);
+    let pressTimer = null, longPressed = false;
+    b.addEventListener("pointerdown", () => {
+      longPressed = false;
+      pressTimer = setTimeout(() => { longPressed = true; inspectCard(c); }, 550);
+    });
+    ["pointerup","pointerleave","pointercancel"].forEach(ev =>
+      b.addEventListener(ev, () => clearTimeout(pressTimer)));
+    b.addEventListener("contextmenu", ev => { ev.preventDefault(); inspectCard(c); });
+    b.onclick = () => {
+      if(longPressed){ longPressed = false; return; }
+      if(!cardUsable(c)){
+        if(!skillOn){ selected = -1; chosenTarget = null; }
+        $("prompt").innerHTML = activePlayer !== "me"
+          ? "It is not your turn."
+          : skillOn
+            ? "<b>Braveheart</b> is on. Select a Dodge to play as Attack, or click Braveheart again to cancel."
+            : c.name === "Peach" && me.hp >= me.max
+              ? "<b>Peach</b> · You are at full health."
+              : "<b>" + c.name + "</b> is reactive. You cannot use it during your Play phase" +
+                (c.name === "Dodge" ? " unless Braveheart is on." : ".");
+        if(!skillOn){ $("confirmbtn").disabled = true; $("cancelbtn").disabled = true; }
+        renderSeats(); renderHand();
+        return;
+      }
+      selected = (selected === i ? -1 : i); chosenTarget = null; sync();
+    };
+    $("hand").appendChild(b);
+  });
+}
+function updatePrompt(){
+  const c = hand[selected];
+  $("cancelbtn").disabled = selected < 0 && !skillOn;
+  if(!c){
+    $("prompt").innerHTML = skillOn
+      ? "<b>Braveheart</b> · Select a Dodge to play as Attack."
+      : "Your <b>Play phase</b>. Select a card.";
+    $("confirmbtn").disabled = true; return;
+  }
+  if(isTargetCard(c)){
+    const t = opponents.find(p => p.id === chosenTarget);
+    const label = c.name === "Dodge" && skillOn ? "Dodge as Attack" : c.name;
+    $("prompt").innerHTML = "<b>" + label + "</b> · " + (t ? "Target: " + t.name : "Choose a target.");
+    $("confirmbtn").disabled = !t;
+  } else if(c.self && me.hp >= me.max){
+    $("prompt").innerHTML = "<b>" + c.name + "</b> · You are at full health.";
+    $("confirmbtn").disabled = true;
+  } else {
+    $("prompt").innerHTML = "<b>" + c.name + "</b> · " + c.text;
+    $("confirmbtn").disabled = false;
+  }
+}
+function renderSkill(){
+  const b = $("skillbtn");
+  b.textContent = me.skills[0][0];
+  const usable = activePlayer === "me" && me.name === "Zhao Yun";
+  b.disabled = !usable;
+  b.className = "pillbtn " + (!usable ? "skill-unusable" : (skillOn ? "skill-on" : "skill-ready"));
+  b.setAttribute("aria-pressed", skillOn ? "true" : "false");
+  b.title = usable ? "Braveheart: use Attack as Dodge, and Dodge as Attack."
+                   : me.skills[0][0] + " cannot be used right now.";
+}
+function sync(){ renderSeats(); renderMe(); renderHand(); renderSkill(); updatePrompt(); $("deckcount").textContent = deck; }
+function inspect(p){
+  $("sheetbox").innerHTML = "<h2>" + p.name + '</h2><div class="sub">' + p.kingdom +
+    " · Health " + p.hp + "/" + p.max + "</div>" +
+    (p.judge.length ? '<div class="skill"><b>Delayed spells</b><br>' + p.judge.join(", ") + "</div>" : "") +
+    p.skills.map(s => '<div class="skill"><b>' + s[0] + "</b><br>" + s[1] + "</div>").join("") +
+    '<button type="button" class="pillbtn primary" id="closesheet">Close</button>';
+  $("sheet").classList.add("open");
+  $("closesheet").onclick = () => $("sheet").classList.remove("open");
+}
+function inspectCard(c){
+  $("sheetbox").innerHTML = '<div class="carddetail"><h2>' + c.name + "</h2>" +
+    '<div class="meta">' + c.sr + " · " + c.type + (c.detail ? " · " + c.detail : "") + "</div>" +
+    '<img src="' + c.art + '" alt="' + c.name + '">' +
+    '<p class="effect">' + c.text + "</p>" +
+    '<button type="button" class="pillbtn primary" id="closesheet">Close</button></div>';
+  $("sheet").classList.add("open");
+  $("closesheet").onclick = () => $("sheet").classList.remove("open");
+}
+function openRolePopup(id, anchor){
+  popupFor = id;
+  const pop = $("rolepopup"), r = anchor.getBoundingClientRect();
+  pop.classList.add("open");
+  pop.style.left = Math.min(r.left, window.innerWidth - 150) + "px";
+  pop.style.top = (r.bottom + 6) + "px";
+}
+function closeRolePopup(){ popupFor = null; $("rolepopup").classList.remove("open"); }
+$("rolepopup").addEventListener("click", ev => {
+  ev.stopPropagation();
+  const role = ev.target.dataset && ev.target.dataset.role;
+  if(!role || !popupFor) return;
+  const p = opponents.find(x => x.id === popupFor);
+  if(p){ p.guess = role; log("You label " + p.name + " as " + role + "."); }
+  closeRolePopup(); renderSeats();
+});
+document.addEventListener("click", ev => {
+  if(popupFor && !$("rolepopup").contains(ev.target)) closeRolePopup();
+});
+function toggleSkill(){
+  if(activePlayer !== "me" || me.name !== "Zhao Yun") return;
+  skillOn = !skillOn;
+  selected = -1; chosenTarget = null;
+  log(me.name + " " + (skillOn ? "activates" : "deactivates") + " Braveheart.");
+  sync();
+  $("prompt").innerHTML = skillOn
+    ? "<b>Braveheart</b> · Select a Dodge to play as Attack."
+    : "Your <b>Play phase</b>. Select a card.";
+}
+$("skillbtn").onclick = toggleSkill;
+$("cancelbtn").onclick = () => {
+  if(selected >= 0){ selected = -1; chosenTarget = null; }
+  else if(skillOn){ skillOn = false; log(me.name + " cancels Braveheart."); }
+  sync();
+};
+$("confirmbtn").onclick = () => {
+  const c = hand[selected]; if(!c) return;
+  const t = opponents.find(p => p.id === chosenTarget);
+  hand.splice(selected,1); selected = -1; chosenTarget = null;
+  const wasConverted = c.name === "Dodge" && skillOn;
+  if(wasConverted) skillOn = false;
+  showPlayedCard(c);
+  $("discardtop").innerHTML = c.name + "<br>" + c.sr;
+  if((c.name === "Attack" || (c.name === "Dodge" && skillOn)) && t){
+    t.hp = Math.max(0,t.hp-1);
+    log(me.name + " Attacks " + t.name + (wasConverted ? " with Dodge through Braveheart" : "") +
+        ". " + t.name + " takes 1 damage.");
+  }
+  else if(c.name === "Peach"){ me.hp = Math.min(me.max,me.hp+1); log(me.name + " uses Peach and recovers 1 health."); }
+  else if(c.name === "Something from Nothing"){ deck -= 2; hand.push(
+      {name:"Attack", art:"../../assets/cards/attack.webp", sr:"♣ 8", red:false, type:"Basic", text:"Deal 1 damage to a player in range.", target:true},
+      {name:"Negation", art:"../../assets/cards/negation.webp", sr:"♠ J", red:false, type:"Spell", text:"Cancel a Spell card.", target:false});
+    log(me.name + " draws 2 cards."); }
+  else if(c.equip){ me.equip = [{kind:"weapon", sr:c.sr, red:c.red, name:c.name, detail:"(3)"}];
+    log(me.name + " equips " + c.name + "."); }
+  else log(me.name + " uses " + c.name + (t ? " on " + t.name : "") + ".");
+  sync();
+};
+$("endbtn").onclick = () => {
+  log(me.name + " ends the turn.", true);
+  const order = turnOrder();
+  beginTurn(order[(order.indexOf("me") + 1) % order.length]);
+};
+$("logbtn").onclick = () => $("logdrawer").classList.add("open");
+$("closelog").onclick = () => $("logdrawer").classList.remove("open");
+document.addEventListener("click", ev => {
+  const drawer = $("logdrawer");
+  if(drawer.classList.contains("open") && !drawer.contains(ev.target) &&
+     ev.target !== $("logbtn")) drawer.classList.remove("open");
+});
+$("sheet").onclick = ev => { if(ev.target === $("sheet")) $("sheet").classList.remove("open"); };
+$("fullbtn").onclick = async () => {
+  try{
+    await document.documentElement.requestFullscreen();
+    if(screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
+  }catch(e){ log("Fullscreen or landscape lock is not available in this browser."); }
+};
+
+function roleChip(role){
+  const colors = {Monarch:"#C82828", Minister:"#D98A16", Rebel:"#2E8B57", Turncoat:"#2B5B84"};
+  return '<span class="rolechip" style="color:' + colors[role] + '">' + role + "</span>";
+}
+function renderGeneralGrid(){
+  const grid = $("generalgrid"); grid.innerHTML = "";
+  for(const g of ROSTER){
+    if(kingdomFilter !== "All" && g.kingdom !== kingdomFilter) continue;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "gpick" + (g.name === pickedGeneral ? " selected" : "");
+    b.innerHTML = '<img src="' + g.img + '" alt="' + g.name + '">' +
+      '<span class="railbar ' + g.rail + '"></span>' +
+      '<span class="gname">' + g.name + '</span>' +
+      '<span class="ghp">' + g.max + " HP</span>";
+    b.onclick = () => { pickedGeneral = g.name; renderGeneralGrid(); renderGeneralDetail(); };
+    grid.appendChild(b);
+  }
+}
+function renderGeneralDetail(){
+  const g = ROSTER.find(x => x.name === pickedGeneral);
+  $("generaldetail").innerHTML = '<img src="' + g.img + '" alt="' + g.name + '">' +
+    "<h2>" + g.name + '</h2><div class="sub">' + g.kingdom + " · Health " + g.max + "</div>" +
+    g.skills.map(s => '<div class="skill"><b>' + s[0] + "</b><br>" + s[1] + "</div>").join("");
+}
+let setupState = null;
+function emptyTileHTML(label){
+  return '<div class="emptytile"><span class="seatlabel">' + label + "</span></div>";
+}
+function renderEmptyBoard(){
+  const wrap = $("seats"); wrap.innerHTML = "";
+  for(const seat of setupState.seats){
+    const el = document.createElement("div");
+    el.id = "seat-" + seat.id; el.className = "seat";
+    const label = seat.role === "Monarch" && setupState.step >= 1 ? "Monarch" : "Unknown";
+    el.innerHTML = '<span class="rolelabel ' +
+      (label === "Monarch" ? "monarch" : "unknown") + '">' + label + "</span>" +
+      (seat.general ? tileHTML(seatPlayer(seat), 0) : emptyTileHTML("Waiting"));
+    wrap.appendChild(el);
+  }
+  $("me").className = "";
+  $("me").innerHTML = '<span class="rolelabel ' +
+    (setupState.step >= 1 ? myRole.toLowerCase() : "unknown") + '">' +
+    (setupState.step >= 1 ? myRole : "You") + "</span>" +
+    (setupState.myGeneral ? tileHTML(me, 0) : emptyTileHTML("You"));
+  $("hand").innerHTML = ""; $("handcount").textContent = "";
+  $("phase").innerHTML = "<b>Game setup</b>";
+}
+function seatPlayer(seat){
+  const g = seat.general;
+  const bonus = seat.role === "Monarch" && playerCount > 5 ? 1 : 0;
+  return Object.assign({}, g, {hp:g.max + bonus, max:g.max + bonus, equip:[], judge:[]});
+}
+function choiceHTML(g){
+  return '<button type="button" class="gpick" data-general="' + g.name + '">' +
+    '<img src="' + g.img + '" alt="' + g.name + '">' +
+    '<span class="railbar ' + g.rail + '"></span>' +
+    '<span class="gname">' + g.name + '</span>' +
+    '<span class="ghp">' + g.kingdom + " · " + g.max + " HP</span></button>";
+}
+function setupPanel(step, title, body){
+  const el = $("setup"); el.style.display = "block";
+  el.innerHTML = '<div class="step">Step ' + step + ' of 4</div><h2>' + title + "</h2>" + body;
+}
+function startSetup(){
+  document.body.classList.toggle("mode8", playerCount === 8);
+  const roles = shuffled(ROLE_SETS[playerCount]);
+  myRole = roles[0];
+  // Seat order is assigned in the background. Turns run counterclockwise
+  // from the Monarch, so order falls as seats run clockwise from you.
+  const myOrder = 1 + Math.floor(Math.random() * playerCount);
+  setupState = {step:1, myOrder:myOrder, myGeneral:null, monarchGeneral:null,
+    seats: SEATS[playerCount].map((seat,i) => ({
+      id:seat[0], distance:seat[1], role:roles[i+1], general:null,
+      order: ((myOrder - i - 2) % playerCount + playerCount) % playerCount + 1 }))};
+  $("startscreen").classList.remove("open");
+  $("played").textContent = ""; $("discardtop").innerHTML = "—";
+  opponents = []; hand = []; selected = -1; chosenTarget = null; skillOn = false;
+  me = {name:"", img:"", kingdom:"", rail:"neutral", hp:0, max:0, role:myRole,
+    guess:myRole, equip:[], judge:[], skills:[["",""]]};
+  $("actions").style.visibility = "hidden";
+  $("promptbar").style.visibility = "hidden";
+  setupRoles();
+}
+function setupRoles(){
+  setupState.step = 1; renderEmptyBoard();
+  setupPanel(1, "Role Assignment",
+    '<div class="bigrole">' + roleChip(myRole) + "</div>" +
+    '<button type="button" class="pillbtn primary" id="setupnext">Continue</button>');
+  $("setupnext").onclick = setupMonarch;
+}
+
+function generalPicker(options, onConfirm){
+  let picked = options[0];
+  const render = () => {
+    document.querySelectorAll("#setup [data-general]").forEach(b =>
+      b.classList.toggle("selected", b.dataset.general === picked.name));
+    $("pickdetail").innerHTML = "<h3>" + picked.name + '</h3><div class="sub">' +
+      picked.kingdom + " · Health " + picked.max + "</div>" +
+      picked.skills.map(x => '<div class="skill"><b>' + x[0] + "</b><br>" + x[1] + "</div>").join("");
+  };
+  document.querySelectorAll("#setup [data-general]").forEach(b => {
+    b.onclick = () => { picked = ROSTER.find(g => g.name === b.dataset.general); render(); };
+  });
+  $("pickconfirm").onclick = () => onConfirm(picked);
+  render();
+}
+function pickerHTML(options){
+  return '<div class="pickwrap"><div class="choices">' + options.map(choiceHTML).join("") +
+    '</div><aside class="pickdetail" id="pickdetail"></aside></div>' +
+    '<div class="confirmrow"><button type="button" class="pillbtn primary" id="pickconfirm">Confirm</button></div>';
+}
+function monarchOptions(){
+  const fixed = ["Cao Cao","Liu Bei","Sun Quan"].map(n => ROSTER.find(g => g.name === n));
+  const rest = shuffled(ROSTER.filter(g => !fixed.includes(g))).slice(0,2);
+  return fixed.concat(rest);
+}
+function setupMonarch(){
+  setupState.step = 2;
+  const options = monarchOptions();
+  if(myRole === "Monarch"){
+    renderEmptyBoard();
+    setupPanel(2, "Monarch General Selection", pickerHTML(options));
+    generalPicker(options, g => {
+      setupState.myGeneral = g;
+      setupState.monarchGeneral = g;
+      me = seatPlayer({general:g, role:"Monarch"});
+      finishSetup();
+    });
+  } else {
+    const seat = setupState.seats.find(x => x.role === "Monarch");
+    seat.general = options[Math.floor(Math.random() * options.length)];
+    setupState.monarchGeneral = seat.general;
+    renderEmptyBoard();
+    setupPanel(2, "Monarch General Selection",
+      '<div class="pickwrap"><div class="monarchshow">' + choiceHTML(seat.general) +
+      '</div><aside class="pickdetail" id="pickdetail"></aside></div>' +
+      '<div class="confirmrow"><button type="button" class="pillbtn primary" id="setupnext">Continue</button></div>');
+    const g = seat.general;
+    $("pickdetail").innerHTML = "<h3>" + g.name + '</h3><div class="sub">' + g.kingdom +
+      " · Health " + g.max + (playerCount > 5 ? " +1 Monarch" : "") + "</div>" +
+      g.skills.map(x => '<div class="skill"><b>' + x[0] + "</b><br>" + x[1] + "</div>").join("");
+    $("setupnext").onclick = setupNonMonarch;
+  }
+}
+function setupNonMonarch(){
+  setupState.step = 3; renderEmptyBoard();
+  const count = myRole === "Turncoat" ? 4 : 3;
+  const pool = shuffled(ROSTER.filter(g => g !== setupState.monarchGeneral)).slice(0,count);
+  setupPanel(3, "General Selection", pickerHTML(pool));
+  generalPicker(pool, g => { setupState.myGeneral = g; finishSetup(); });
+}
+
+
+/* Skill activation hook: preparation-phase skills register here.
+   At the start of the human turn the system asks Yes or No for each. */
+let deckTop = [], deckBottom = [];
+const PREP_SKILLS = {
+  "Zhuge Liang": [{name:"Stargazing", run:openStargazing}]
+};
+function skillModal(html){ $("skillbox").innerHTML = html; $("skillmodal").classList.add("open"); }
+function closeSkillModal(){ $("skillmodal").classList.remove("open"); }
+function promptSkill(skill, done){
+  skillModal("<h2>" + skill.name + '</h2><div class="sub">Preparation phase</div>' +
+    "<div>Activate " + skill.name + "?</div>" +
+    '<div class="btnrow"><button type="button" class="pillbtn primary" id="skillyes">Yes</button>' +
+    '<button type="button" class="pillbtn glass" id="skillno">No</button></div>');
+  $("skillyes").onclick = () => { log(me.name + " activates " + skill.name + "."); skill.run(done); };
+  $("skillno").onclick = () => { closeSkillModal(); log(me.name + " declines " + skill.name + "."); done(); };
+}
+function checkPrepSkills(done){
+  const skills = (PREP_SKILLS[me.name] || []).slice();
+  const next = () => skills.length ? promptSkill(skills.shift(), next) : done();
+  next();
+}
+function drawPhase(){
+  const drawn = [];
+  while(drawn.length < 2 && deckTop.length) drawn.push(deckTop.shift());
+  while(drawn.length < 2) drawn.push({name:"Attack", art:"../../assets/cards/attack.webp", sr:"♣ 8",
+    red:false, type:"Basic", text:"Deal 1 damage to a player in range.", target:true});
+  hand.push.apply(hand, drawn);
+  deck -= 2;
+  $("phase").innerHTML = "<b>Your turn</b> · Play phase";
+  log("You draw " + drawn.map(c => c.name).join(" and ") + ".");
+  sync();
+}
+const SG_POOL = [
+  {name:"Attack", art:"../../assets/cards/attack.webp", sr:"♠ 7", red:false, type:"Basic", text:"Deal 1 damage to a player in range.", target:true},
+  {name:"Dodge", art:"../../assets/cards/dodge.webp", sr:"♦ 6", red:true, type:"Basic", text:"Cancel an Attack against you.", target:false},
+  {name:"Peach", art:"../../assets/cards/peach.webp", sr:"♥ 8", red:true, type:"Basic", text:"Recover 1 health.", self:true},
+  {name:"Duel", art:"../../assets/cards/duel.webp", sr:"♣ A", red:false, type:"Spell", text:"Alternate playing Attack. First to fail takes 1 damage.", target:true},
+  {name:"Steal", art:"../../assets/cards/steal.webp", sr:"♠ J", red:false, type:"Spell", text:"Take a card from a player at distance 1.", target:true}
+];
+let sgTop = [], sgBottom = [], sgPicked = null;
+function sgCardHTML(c, row, col){
+  const parts = c.sr.split(" ");
+  return '<div class="card sgcard' + (c.red ? " redsuit" : "") +
+    (sgPicked && sgPicked.row === row && sgPicked.col === col ? " picked" : "") +
+    '" draggable="true" data-row="' + row + '" data-col="' + col + '">' +
+    '<div class="cardhead"><span class="suitrank"><span class="suit">' + parts[0] +
+    '</span><span class="rank">' + parts[1] + '</span></span><span class="cname">' + c.name + "</span></div>" +
+    '<div class="art"><img src="' + c.art + '" alt=""></div>' +
+    '<div class="cardfoot"><span class="ctype">' + c.type + "</span></div></div>";
+}
+function renderStargazing(done){
+  const rowHTML = (label, cards, row) => '<div class="sgrow"><div class="sglabel">' + label + "</div>" +
+    cards.map((c, col) => '<div class="sgslot" data-row="' + row + '" data-col="' + col + '">' +
+      (c ? sgCardHTML(c, row, col) : "") + "</div>").join("") + "</div>";
+  skillModal("<h2>Stargazing</h2>" +
+    '<div class="sub">Drag cards to rearrange. Left to right is draw order.</div>' +
+    rowHTML("Top of deck", sgTop, "top") + rowHTML("Bottom of deck", sgBottom, "bottom") +
+    '<div class="btnrow"><button type="button" class="pillbtn primary" id="sgconfirm">Confirm</button></div>');
+  const move = (from, to) => {
+    const a = from.row === "top" ? sgTop : sgBottom;
+    const b = to.row === "top" ? sgTop : sgBottom;
+    const tmp = b[to.col]; b[to.col] = a[from.col]; a[from.col] = tmp;
+    sgPicked = null; renderStargazing(done);
+  };
+  document.querySelectorAll(".sgcard").forEach(el => {
+    el.addEventListener("dragstart", ev => {
+      ev.dataTransfer.setData("text/plain", el.dataset.row + ":" + el.dataset.col);
+    });
+    el.onclick = ev => {
+      ev.stopPropagation();
+      const at = {row:el.dataset.row, col:+el.dataset.col};
+      if(sgPicked && (sgPicked.row !== at.row || sgPicked.col !== at.col)) move(sgPicked, at);
+      else { sgPicked = sgPicked ? null : at; renderStargazing(done); }
+    };
+  });
+  document.querySelectorAll(".sgslot").forEach(el => {
+    el.addEventListener("dragover", ev => { ev.preventDefault(); el.classList.add("dragover"); });
+    el.addEventListener("dragleave", () => el.classList.remove("dragover"));
+    el.addEventListener("drop", ev => {
+      ev.preventDefault();
+      const d = ev.dataTransfer.getData("text/plain").split(":");
+      move({row:d[0], col:+d[1]}, {row:el.dataset.row, col:+el.dataset.col});
+    });
+    el.onclick = () => {
+      if(sgPicked) move(sgPicked, {row:el.dataset.row, col:+el.dataset.col});
+    };
+  });
+  $("sgconfirm").onclick = () => {
+    deckTop = sgTop.filter(Boolean);
+    deckBottom = sgBottom.filter(Boolean);
+    closeSkillModal();
+    log("Stargazing: " + deckTop.length + " on top, " + deckBottom.length + " on the bottom.");
+    done();
+  };
+}
+function openStargazing(done){
+  const x = Math.min(playerCount, 5);
+  sgTop = SG_POOL.slice(0, x).concat(Array(5 - x).fill(null));
+  sgBottom = Array(5).fill(null);
+  sgPicked = null;
+  renderStargazing(done);
+}
+
+function turnOrder(){
+  return ["me"].concat(opponents.map(p => p.id));
+}
+function playerById(id){ return id === "me" ? me : opponents.find(p => p.id === id); }
+function beginTurn(id){
+  activePlayer = id; selected = -1; chosenTarget = null; skillOn = false;
+  const p = playerById(id);
+  if(id === "me"){
+    $("phase").innerHTML = "<b>Your turn</b> · Preparation phase";
+    $("endbtn").disabled = true;
+    log("Your turn.", true);
+    sync();
+    checkPrepSkills(() => { $("endbtn").disabled = false; drawPhase(); });
+  } else {
+    $("phase").innerHTML = "<b>" + p.name + "</b> · Play phase";
+    $("prompt").innerHTML = p.name + " is thinking.";
+    $("endbtn").disabled = true;
+    log(p.name + "'s turn.", true);
+    sync();
+    $("prompt").innerHTML = p.name + " is thinking.";
+    setTimeout(() => {
+      const order = turnOrder();
+      beginTurn(order[(order.indexOf(id) + 1) % order.length]);
+    }, 1100);
+  }
+}
+function finishSetup(){
+  const taken = new Set([setupState.myGeneral.name]);
+  setupState.seats.forEach(seat => { if(seat.general) taken.add(seat.general.name); });
+  const pool = shuffled(ROSTER.filter(g => !taken.has(g.name)));
+  let i = 0;
+  setupState.seats.forEach(seat => { if(!seat.general) seat.general = pool[i++]; });
+  me = Object.assign(seatPlayer({general:setupState.myGeneral, role:myRole}),
+    {role:myRole, guess:myRole});
+  opponents = setupState.seats.map(seat => Object.assign(seatPlayer(seat), {
+    id:seat.id, distance:seat.distance, role:seat.role,
+    guess: seat.role === "Monarch" ? "Monarch" : "Unknown", hand:4}));
+  hand = [
+    {name:"Attack", art:"../../assets/cards/attack.webp", sr:"♠ 7", red:false, type:"Basic", text:"Deal 1 damage to a player in range.", target:true},
+    {name:"Dodge", art:"../../assets/cards/dodge.webp", sr:"♦ 6", red:true, type:"Basic", text:"Cancel an Attack against you.", target:false},
+    {name:"Peach", art:"../../assets/cards/peach.webp", sr:"♥ 8", red:true, type:"Basic", text:"Recover 1 health.", self:true},
+    {name:"Duel", art:"../../assets/cards/duel.webp", sr:"♣ A", red:false, type:"Spell", text:"Alternate playing Attack. First to fail takes 1 damage.", target:true}
+  ];
+  selected = -1; chosenTarget = null; skillOn = false;
+  deck = 108 - playerCount * 4;
+  $("setup").style.display = "none";
+  $("actions").style.visibility = "visible";
+  $("promptbar").style.visibility = "visible";
+  $("played").textContent = "Select a card from your hand.";
+  $("log").innerHTML = "";
+  const monarch = myRole === "Monarch" ? me : opponents.find(p => p.role === "Monarch");
+  log(playerCount + "-player game. " + monarch.name + " is the Monarch.", true);
+  log("You are " + me.name + ", the " + myRole + ".");
+  beginTurn(myRole === "Monarch" ? "me" : monarch.id);
+}
+document.querySelectorAll(".modecard").forEach(card => {
+  card.onclick = () => {
+    playerCount = parseInt(card.dataset.mode, 10);
+    document.querySelectorAll(".modecard").forEach(c =>
+      c.classList.toggle("selected", c === card));
+  };
+});
+$("startbtn").onclick = startSetup;
+$("menubtn").onclick = () => {
+  $("menuview").style.display = "block";
+  $("homewarn").style.display = "none";
+  $("menupopup").style.display = "flex";
+};
+$("resumebtn").onclick = () => { $("menupopup").style.display = "none"; };
+$("menupopup").onclick = ev => {
+  if(ev.target === $("menupopup")) $("menupopup").style.display = "none";
+};
+$("homebtn").onclick = () => {
+  $("menuview").style.display = "none";
+  $("homewarn").style.display = "block";
+};
+$("cancelhome").onclick = () => {
+  $("homewarn").style.display = "none";
+  $("menuview").style.display = "block";
+};
+$("confirmhome").onclick = () => {
+  $("menupopup").style.display = "none";
+  $("setup").style.display = "none";
+  $("startscreen").classList.add("open");
+};
+sync();
+</script>
+</body>
+</html>
