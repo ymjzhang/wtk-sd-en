@@ -163,37 +163,39 @@ Note: Cannot target player without hand card.
 
 ### Cao Ren: The Big General
 - Kingdom: Wei | Gender: Male | HP: 4 | ID: Wind WEI 011
-- **Entrenched:** In the final phase, flip his general face-down to draw four cards then discard one; if the discarded card is equipment, he may equip it instead.
-- **Rescue:** Cards in his equipment zone can be used as Negation; when he flips face-up, he can discard a hand card to move a card on the battlefield.
+- **Entrenched:** In the final phase, flip his general face-down to draw four cards then discard one; if the discarded card is equipment, he may equip it instead. 
+Note: The expansion pack introduces a new concept of flipping the general card. When a general is flipped face-down, this general needs the upcoming turn to flip the general card back up. Essentially skip one entire turn. Delayed spell cards placed on the flipped general will not resolve during the turn that this general flips back up. Instead, the delayed spell cards will resolve during the Judgement Phase of the next turn.
 
 ### Huang Zhong: Old but Vigorous
 - Kingdom: Shu | Gender: Male | HP: 4 | ID: Wind SHU 008
-- **Fearsome Archer:** His Attack range equals the number printed on the Attack card. After targeting someone with an Attack: if his hand size is at least the target's, the target cannot Dodge; if his HP is at most the target's, the Attack deals +1 damage.
+- **Fearsome Archer:** During your Play Phase, after you target a character with an Attack: if the target player's hand card count is greater than or equal to your current Health, OR less than or equal to your Attack Range, you may make that Attack undodgeable.
 
 ### Wei Yan: Bloodthirsty Lone Wolf
 - Kingdom: Shu | Gender: Male | HP: 4 | ID: Wind SHU 009
-- **Insane Bone:** After dealing damage to an adjacent player, he may heal 1 HP or draw a card.
-- **Conspiracy** (limited): In the play phase, lose any amount of HP to reduce distances to targets by X and gain X extra Attacks this turn (X = HP lost).
+- **Frenzied Bone:** After you deal 1 damage to a character within a distance of 1, you recover 1 point of Health. 
 
 ### Xiao Qiao: Dramatic Beauty
 - Kingdom: Wu | Gender: Female | HP: 3 | ID: Wind WU 011
-- **Heavenly Scent:** When taking damage, discard a heart card to negate it and pick a player; then either have them lose 1 HP and draw cards equal to their lost HP (max 5), or have them lose 1 HP and gain the discarded card.
-- **Rosy Cheeks** (passive): Her spade cards (hand and equipment zone) count as hearts.
+- **Heavenly Scent:** Whenever you take damage, you may discard a Heart card from your hand to prevent this damage and transfer it to another player. After taking this damage, that player draws X cards (where X is the amount of HP that player is currently missing).
+- **Rosy Cheeks** (passive): Her spade cards count as hearts.
 
 ### Zhou Tai: Twelve Scars
 - Kingdom: Wu | Gender: Male | HP: 4 | ID: Wind WU 013
-- **Undying** (passive): When dying, reveal the top deck card as a Scar on his general; if its point differs from existing Scars, heal to 1 HP, otherwise discard it. His hand limit equals his Scar count.
-- **Inspiring:** At the end of a player's final phase, if they have no hand cards, he can lose 1 HP to let them draw two cards.
+- **Undying** (passive): During dying state, place the top deck card as a "Scar" on his general. If there are no other Scar with the same rank as this card, your health is restored to 1 point; when two Scars share the same rank, Zhou Tai dies. 
+- **Inspiring:** At the end of a player's final phase, if they have no hand cards, Zhou Tai can lose 1 HP to let them draw two cards.
 
 ### Zhang Jiao: Heaven's General
 - Kingdom: Qun | Gender: Male | HP: 3 | ID: Wind QUN 010
-- **Thunder Strike:** When he uses or plays a Dodge, he can force a player to judge; a spade result deals 2 thunder damage to them, while a club result heals him 1 and deals 1 thunder damage to them.
-- **Dark Magic:** Before a judgment resolves, he may swap it with a black-suited card (hand and equipment zone).
-- **Yellow Sky** (Monarch skill): Once during each other Qun player's play phase, he can ask them to give him a Dodge or Lightning.
+- **Thunder Strike:** When he uses or plays a Dodge, he can force a player to perform a Judgement. If the Judgement card is a Spade, you deal 2 thunder damages to that target. If the judgment result is a Club, you recover 1 HP and then deal 1 thunder damage to that target.
+- **Dark Magic:** Before a judgment resolves, he may swap it with a black-suited card (hand and equipment zone). 
+Note: "Swap" means Zhang Jiao gets the revealed Judgement card, while the black-suited card he plays becomes the new Judgement card. This is different from Sima Yi, where Sima Yi does not take the original judgement card, and Sima Yi can use any suited card to change a Judgement.
+- **Yellow Sky** (Monarch skill): Once per play phase of each other Qun player, that player may hand you one Dodge or Lightning card.
+Note: Yellow Sky should show up as an active skill in other Qun players' playing panel, where they can click, select a Dodge or Lightning, and hit Confirm to give the card to Zhang Jiao.
 
 ### Yu Ji: The Peaceful Priest
 - Kingdom: Qun | Gender: Male | HP: 3 | ID: Wind QUN 011
-- **Bewilder:** Once per player's turn, he can play a hand card face-down while declaring it as any basic or normal spell card; others may challenge by revealing it. If truthful, the card fizzles; if a bluff, it still resolves and the challenger gains Grievance.
+- **Bewilder:** You may name any basic or non-delay spell card, then use or play one hand card face down. Other players with >0 HP decide in turn whether to doubt it. If nobody doubts, the card takes effect as named. If anyone doubts, flip the card over: if true, each doubter loses 1 HP; if false, each doubter draws 1 card. Discard the flipped card either way, unless it is both true and a Heart, in which case it still resolves.
+Note: Do not let AI bot pick Yu Ji. 
 
 ---
 

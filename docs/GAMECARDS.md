@@ -161,7 +161,7 @@ C9 x2, C10 x2, CJ x2, H10 x2, HJ, D6, D7, D8, D9, D10, DK
 **Official breakdown from the physical deck** (counts confirmed by Jason;
 32 basic + 14 spell + 6 equipment = 52):
 - Thunder Attack x9, Dodge x9, Fire Attack x5, Wine x5, Peach x4
-- Iron Chains x6, Negation x3, Flame Tactic x3, Rations Depleted x2
+- Iron Chains x6, Negation x3, Flame Tactic x3, Starvation x2
 - Guding Blade x1, Feathered Fan x1, Silver Lion Helmet x1, Rattan Armor x2,
   Hua Liu (+1 mount) x1
 
@@ -206,7 +206,7 @@ excluded from this project's scope per Jason.
 **Flame Tactic** x3: H2, H3, D12, regular
 - Target a player with non-zero hand cards. The target player reveals one hand card publicly; you may discard a card of the same suit to deal 1 fire damage to the target.
 
-**Rations Depleted** x2: S10, C4, conditional
+**Starvation** x2: S10, C4, conditional
 - Place in the judgement zone of another player within distance 1. At their
   judgement phase, unless the revealed card is a club, they skip their Draw
   Phase.
