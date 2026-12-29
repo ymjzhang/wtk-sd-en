@@ -203,24 +203,25 @@ Note: Do not let AI bot pick Yu Ji.
 
 ### Xu Huang: Rebirth of Great Warrior
 - Kingdom: Wei | Gender: Male | HP: 4 | ID: Forest WEI 010
-- **Out of Food:** He can play a black basic or equipment card as Rations Depleted; if the target has at least as many hand cards as him, range is ignored.
-- **Cut Off** (passive): Whenever another player skips their draw phase, he draws a card.
+- **Cut Supply:** He can play a black basic or equipment card as Starvation; if the target has at least as many hand cards as him, range limit is ignored.
 
 ### Cao Pi: Successor of the Hegemony
 - Kingdom: Wei | Gender: Male | HP: 3 | ID: Forest WEI 014
-- **Successor:** When another general is eliminated, he may either take all their cards or heal 1 HP.
-- **Banishment:** After taking damage, force a target to choose: draw X cards and flip their general face-down, or discard X cards and lose 1 HP (X = damage he took).
-- **Exalted** (Lord skill): When another Wei player's black judgment takes effect, they can let him draw a card.
+- **Successor:** When another general is eliminated, you may take all of their cards (hand and equipment zone).
+- **Banishment:** After taking damage, force a target to draw X cards and flip their general face-down (X is the amount of HP Cao Pi is currently missing).
+- **Exalted** (Monarch skill): When another Wei player's black judgment takes effect, they can let him draw a card.
+Note: "After a black judgment card takes effect" means that the final, resolved card in the judgment zone is a Spade (♠) or Club (♣), regardless of whether that result was good or bad for the player being judged.
 
 ### Zhu Rong: Savage Queen
 - Kingdom: Shu | Gender: Female | HP: 4 | ID: Forest SHU 015
 - **Giant Elephant** (passive): Barbarian Invasion does not affect her; when others' Barbarian Invasions resolve, she takes the card.
-- **Fearsome Blade:** After targeting with an Attack, she can initiate a points duel; winning lets her take one of the target's cards, losing forces her to swap duel cards.
+- **Fearsome Blade:** After you deal damage to a target using Attack, she can initiate a Points Duel against the target; winning lets her take one of the target's cards.
+Note: Points Duel play out like this: the two oppositions both pick a card and place them face down on the table, flip them over at the same time, the card with higher rank wins. A draw means not winning. Ace is 1 and King is 13. 
 
 ### Meng Huo: Barbarian King
 - Kingdom: Shu | Gender: Male | HP: 4 | ID: Forest SHU 014
 - **Culprit** (passive): He is immune to Barbarian Invasion and counts as the damage source when others play it.
-- **Arise Again:** At the end of his discard phase, X players (X = red suits discarded this phase) each choose to draw a card or let him heal 1.
+- **Arise Again:** During your draw phase, if you are wounded, you may give up drawing cards and instead reveal the top X cards of the deck (where X is the amount of Health you have lost). You recover 1 Health for each Heart card revealed and place those Heart cards into the discard pile, then you take the remaining revealed cards into your hand..
 
 ### Sun Jian: Martial Emperor
 - Kingdom: Wu | Gender: Male | HP: 4 | ID: Forest WU 009
@@ -229,8 +230,8 @@ Note: Do not let AI bot pick Yu Ji.
 
 ### Lu Su: Dogmatic Diplomat
 - Kingdom: Wu | Gender: Male | HP: 3 | ID: Forest WU 014
-- **Altruism:** Draw two extra cards in the draw phase; if his hand exceeds 5, he must give half (rounded down) to the player with the fewest hand cards.
-- **Association:** Once per play phase, pick two other players and discard X cards to make them exchange their entire hands (X = the difference in their hand sizes).
+- **Altruism:** During his draw phase, he may draw two extra cards; if his hand exceeds 5, he must give half (rounded down) to the player with the fewest hand cards.
+- **Association:** Once per play phase, he may pick two other players and discard X cards to make them exchange their entire hands (X = the difference in their hand count).
 
 ### Jia Xu: Cold-Blooded Advisor
 - Kingdom: Qun | Gender: Male | HP: 3 | ID: Forest QUN 007
@@ -240,10 +241,10 @@ Note: Do not let AI bot pick Yu Ji.
 
 ### Dong Zhuo: Tyrant
 - Kingdom: Qun | Gender: Male | HP: 8 | ID: Forest QUN 006
-- **Drunkard:** He can play a spade hand card as Wine; if that Wine boosts an Attack's damage, Breakdown is suppressed this turn.
-- **Lust** (passive): Attacks involving him and female players (either direction) require 2 Dodges to cancel.
+- **Drunkard:** He can trate any Spade hand card as Wine.
+- **Lust** (passive): Whenever you target a female character with an Attack, or a female character targets you with one, 2 Dodge cards are needed to cancel it. 
 - **Breakdown** (passive): In the final phase, if he does not have the lowest HP, he loses 1 HP or reduces his max HP by 1.
-- **Tyrant** (Lord skill): When another Qun player deals damage, they may judge; a spade result heals him 1.
+- **Tyrant** (Monarch skill): When another Qun player deals damage, they may perform a Judgement; if the result is a Spade, Dong Zhuo recover 1 Health.
 
 ---
 
@@ -251,19 +252,19 @@ Note: Do not let AI bot pick Yu Ji.
 
 ### Dian Wei: Ancient Evil
 - Kingdom: Wei | Gender: Male | HP: 4 | ID: Fire WEI 012
-- **Assault:** In the play phase, once per target, he can lose 1 HP or discard a weapon to deal 1 damage to anyone in his attack range.
+- **Assault:** Once per play phase, he can lose 1 HP or discard a weapon card to deal 1 damage to anyone in his attack range.
 
 ### Xun Yu: King's Hand
 - Kingdom: Wei | Gender: Male | HP: 3 | ID: Fire WEI 013
-- **Tiger against Wolf:** Once per play phase, initiate a points duel with a higher-HP player; winning makes them damage a chosen player in their range, losing means they damage him.
-- **Eternal Loyalty:** After taking 1 damage, pick a player to draw two cards; if their hand is smaller than their max HP, he draws one too.
+- **Tiger against Wolf:** Once per play phase, he can initiate a Points Duel with a player whose current HP is greater than his. If Xun Yu wins, that target player deals 1 damage to another player of Xun Yu's choice within the target player's attack range. If Xun Yu does not win, the target player deals 1 damage to him.
+- **Eternal Loyalty:** Whenever he takes 1 point of damage, you may choose a player to draw cards until their hand card count equals their maximum HP (up to 5 cards).
 
 ### Pang Tong: Fledgling Phoenix
 - Kingdom: Shu | Gender: Male | HP: 3 | ID: Fire SHU 010
-- **Chain Stratagems:** Club hand cards can be played as Iron Chains (or recast).
-- **Nirvana** (limited once per game): While dying or in his play phase, discard everything (hand, equipment zone, and judgement zone) to draw three cards and heal to 3 HP.
+- **Chain Stratagems:** Club hand cards can be played as Iron Chains (or reforge).
+- **Nirvana** (limited once per game): When you are entering a dying state, discard everything (hand, equipment zone, and judgement zone), reset your hero card, draw 3 cards, and heal back to 3 HP.
 
-### Zhuge Liang: Hidden Dragon
+### Wolong Zhuge: Hidden Dragon
 - Kingdom: Shu | Gender: Male | HP: 3 | ID: Fire SHU 011
 - **Eight Trigrams** (passive): Without armor equipped, he is treated as having Eight Trigrams armor.
 - **Arson:** Red-suited hand cards can be used as Flame Tactic.
@@ -271,7 +272,7 @@ Note: Do not let AI bot pick Yu Ji.
 
 ### Taishi Ci: Loyal Warrior
 - Kingdom: Wu | Gender: Male | HP: 4 | ID: Fire WU 012
-- **Justice of Heaven:** Once per play phase, duel another player on points; winning grants an extra Attack with unlimited range that can hit an additional target, while losing forbids Attacks for the turn.
+- **Justice of Heaven:** Once per play phase, he may initaites a Points Duel with another player. If he wins, he gains the following effects until the end of the turn: (1) He can use 1 additional Attack. (2) His Attacks have unlimited range. (3) Each Attack can target 1 additional player. If he loses, you cannot use Attack for the rest of this turn.
 
 ### Pang De: Sweeping Knight
 - Kingdom: Qun | Gender: Male | HP: 4 | ID: Fire QUN 008
@@ -280,12 +281,12 @@ Note: Do not let AI bot pick Yu Ji.
 
 ### Yan Liang & Wen Chou: Tiger & Wolf
 - Kingdom: Qun | Gender: Male | HP: 4 | ID: Fire QUN 005
-- **Heroic Duo:** In the draw phase, reveal the top two deck cards and take one; this turn, hand cards of a different color than the taken card can be used as Duels. If he takes damage from his own Heroic Duo Duel, he gains Attacks played by others during that Duel.
+- **Heroic Duo:** During the draw phase, you may choose to forgo drawing cards and perform a judgment instead. You obtain the judgment card, and for the rest of this turn, you may use any hand card of a different color from that judgment card as a Duel spell card.
 
 ### Yuan Shao: Blue Blood
 - Kingdom: Qun | Gender: Male | HP: 4 | ID: Fire QUN 004
-- **Random Attack:** In the play phase, use two hand cards as Raining Arrows (each color-suit combo usable once per turn); dodging players draw a card, and if nobody took damage, he draws X cards (X = number of targets).
-- **Descent** (Lord skill, passive): His hand limit increases by twice the number of other Qun players.
+- **Random Attack:** In the play phase, he can use two hand cards of the same suit as an Raining Arrows.
+- **Descent** (Monarch skill, passive): His hand limit increases by two for every living Qun players in the game.
 
 ---
 
@@ -293,35 +294,37 @@ Note: Do not let AI bot pick Yu Ji.
 
 ### Zhang He: Clear Foreseer
 - Kingdom: Wei | Gender: Male | HP: 4 | ID: Mountain WEI 009
-- **Flexibility:** Discard a hand card to skip a turn phase for a benefit: skipping draw lets him take a hand card from each of up to two players, while skipping play lets him move a card on the battlefield.
+- **Flexibility:** You may discard a hand card to skip one of your phases (except the Preparation and Final phases). If you skip your Draw phase this way, you may take one hand card from up to two other characters. If you skip your Play phase this way, you may move one card on the field to the corresponding area of another player.
 
 ### Deng Ai: Warrior of Strength
 - Kingdom: Wei | Gender: Male | HP: 4 | ID: Mountain WEI 015
-- **Military Farm:** When he loses cards outside his turn, he judges; hearts go to his hand, non-hearts become Farm tokens on his general, each reducing others' distance to him by 1.
-- **Strategic Pass** (awakened): In the preparation phase with 3+ Farms, lose 1 max HP to gain Raid, letting him use a Farm as a Steal spell card.
+- **Farmsteading:** After you lose cards outside your turn, you can perform a Judgment. If the result is not Hearts, place the judge card on your general card as a "Farmland". You calculate your distance to other characters as -X (X equals the number of your "Farmlands").
+- **Pathfinder:** (Awakening Skill) At the beginning of your Preparation phase, if the number of your "Farmlands" is greater than or equal to 3, you lose 1 max HP limit, then you gain "Raid".
+- **Raid:** (Awakened): You can use a "Farmland" as a Steal.
 
 ### Jiang Wei: The Dragon's Mantle
 - Kingdom: Shu | Gender: Male | HP: 4 | ID: Mountain SHU 012
-- **Instigate:** Once per play phase, force another player to either Attack him or discard a card (hand or equipment zone).
-- **Follow the Master** (awakened): In the preparation phase with an empty hand, heal 1 or draw 2, then lose 1 max HP to gain Zhuge Liang's Stargazing skill.
+- **Provocation:** Once per play phase, you can choose a player who has you within their attack range. Unless that player uses an Attack on you, you discard one of their cards (hand, equipment, or judgement zone).
+- **Legacy:** (Awakening Skill): During the preparation phase, if you have no hand cards, you either recover 1 Health or draw two cards. Then, reduce your maximum Health by 1 and gain Zhuge Liang's Stargazing skill. 
+- **Stargazing:** (Awakened) In the preparation phase, look at the top X deck cards (X = number of alive players, max 5), then rearrange any number on top and put the rest on the bottom.
 
 ### Liu Shan: The Lord of Inaction
 - Kingdom: Shu | Gender: Male | HP: 3 | ID: Mountain SHU 013
 - **Relish** (passive): When Liu Shan is the target of an Attack, the source of the Attack must discard a basic card or the Attack has no effect.
-- **Delegation:** Skipping his Play Phase sets his hand limit to max HP; in the final phase he can discard a card (hand or equipment zone) to grant another player an extra turn.
+- **Delegation:** Liu Shan may skip the play phase. Skipping his Play Phase sets his hand limit to max HP; in the final phase he can discard a hand card to grant another player an extra turn. 
 
 ### Sun Ce: Conqueror of Jiang Dong
 - Kingdom: Wu | Gender: Male | HP: 4 | ID: Mountain WU 010
-- **Passionate:** Proactively using a red-suited Duel or Attack, or being targeted by them, lets him draw a card.
-- **Aura** (awakened): In the preparation phase at 2 or less HP, lose 1 max HP to gain Zhou Yu's Heroic (During your Draw Phase, you draw 1 additional card.) and Sun Jian's Heroic Spirit (During your Preparation Phase, if you are wounded, you may choose another player and select one option: 1. They draw X cards, then discard 1 card. Or 2. They draw 1 card, then discard X cards. X equals your missing HP).
+- **Fervor:** When you use a red-suited Duel or Attack, or being targeted by them, you can draw a card.
+- **Aura** (Awakening Skill): In the preparation phase at 2 or less HP, lose 1 max HP to gain Zhou Yu's Heroic (During your Draw Phase, you draw 1 additional card.) and Sun Jian's Heroic Spirit (During your Preparation Phase, if you are wounded, you may choose another player and select one option: 1. They draw X cards, then discard 1 card. Or 2. They draw 1 card, then discard X cards. X equals your missing HP).
 - **Hegemony** (Monarch skill): Once per other Wu player's play phase, they can perform a Point Duel against Sun Ce (he may decline if Awakened); Sun Ce obtains both cards used in the Point Duel.
 
 ### Zhang Zhao & Zhang Hong: Brilliant Brothers
 - Kingdom: Wu | Gender: Male | HP: 3 | ID: Mountain WU 015
-- **Blunt Advice:** In the Play Phase, give an equipment card from hand to another player's equipment zone to draw a card.
-- **Stabilization:** At the end of another player's final phase, return one of their discarded cards to them and take the rest.
+- **Blunt Advice:** During your Play Phase, you may place an Equipment card from your hand into another player's Equipment area, then draw a card.
+- **Stabilization:** At the end of another player's Discard Phase, you may give a card they discarded to that player, then you may obtain the remaining cards discarded during this phase.
 
 ### Cai Wenji: Girl in a Strange Land
 - Kingdom: Qun | Gender: Female | HP: 3 | ID: Mountain QUN 012
-- **Song of Sorrow:** After someone takes Attack damage, discard a card to make them perform a Judgement; Heart heal 1 HP, Diamond draw 2 cards, Club make the attacker discard 2 cards (hand or equipment zone), Spade flip the attacker's general (When a general is flipped, they lose their turn and flips the general back up instead).
-- **Broken Heart** (passive): Whoever eliminates her loses all their general skills.
+- **Lament:** After a player takes Attack damage, you can discard a card to make them perform a Judgement. Heart lets that player heal 1 HP, Diamond lets that player draw 2 cards, Club make the attacker discard 2 cards (hand or equipment zone), Spade flip the attacker's general.
+- **Broken Heart** (passive): When you die, you cause the player who killed you to lose all general skills.
