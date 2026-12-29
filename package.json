@@ -1,0 +1,12 @@
+{
+  "description": "Single-player English Sanguosha Progressive Web Application. Standard game, 30 generals, 108 cards, 5-player and 8-player Identity against bots.",
+  "name": "sanguosha-pwa",
+  "private": true,
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "test": "node --test tests/*.test.js",
+    "bundle": "node tools/bundle.mjs"
+  },
+  "type": "module",
+  "version": "2.1.4"
+}

@@ -1,0 +1,325 @@
+# Sanguosha Generals Data
+
+Scraped from wtkgames.com/generalCard on 2026-10-06. Skill descriptions are
+paraphrased mechanics, not card text. Card IDs are exactly as shown on cards.
+
+**Counts:** Standard 30, Wind 8, Forest 8, Fire 8, Mountain 8. Total 62.
+
+**Data notes:**
+- The site lists this general as "Xu Zhu" (The Ferocious Folly, WEI 005) with
+  a second "Xu Chu" listing that is a data bug rendering the same card image.
+  Per the physical copy, the correct romanization is **Xu Chu**. There is one
+  real general here, 4 HP.
+- Standard pack holds 30 generals, confirmed fine against the physical box.
+
+---
+
+## Standard Pack (30)
+
+### Cao Cao: The Martial Emperor of Wei
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Standard WEI 001
+- **Treachery:** After taking damage, he may take the card that caused the damage.
+- **Entourage** (Monarch skill): As Monarch, he can ask willing Wei players to use or play a Dodge for him; it counts as him using or playing it.
+
+### Sima Yi: The Ambitious One
+- Kingdom: Wei | Gender: Male | HP: 3 | ID: Standard WEI 002
+- **Retaliation:** After taking damage, he may take one card (hand, equipment zone, and judgement zone) from the source of the damage.
+- **Necromancy:** When a Judgment card is revealed, he can play a hand card on top of the Judgement card. This card then becomes the Judgement card. 
+
+### Xiahou Dun: One-Eyed Demon
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Standard WEI 003
+- **Staunchness:** After taking damage, he may trigger a judgment; if the result is not a heart, the damage source must discard two hand cards or take 1 damage from Xiahou Dun.
+
+### Zhang Liao: The Vanguard General
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Standard WEI 004
+- **Assault:** During his draw phase, he can skip drawing from the deck to instead take one hand card from each of up to two other players. 
+Note: Cannot target player without hand card. 
+
+### Xu Chu: The Ferocious Folly
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Standard WEI 005
+- **Bared Bodied:** During the draw phase, he may draw one fewer card; if he does, his Attacks and Duels deal +1 damage this turn.
+
+### Guo Jia: Short-lived Prophet
+- Kingdom: Wei | Gender: Male | HP: 3 | ID: Standard WEI 006
+- **Jealousy of God:** After your judgment card resolves, you can obtain it.
+- **Legacy:** After you take 1 damage, you look at the top two deck cards and distributes them among any players (including yourself).
+
+### Zhen Ji: Ill-Fated Beauty
+- Kingdom: Wei | Gender: Female | HP: 3 | ID: Standard WEI 007
+- **Empress Dowager:** She can use or play any black-suited card (hand and equipment zone) as a Dodge.
+- **Goddess of Luo River:** In the preparation phase she may perform a Judgement; if the judgment card is black she obstains it and may keep performing Judgements as long as the Judgement card is black-suited.
+
+### Yue Jin: The Indomitable Spirit
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Standard WEI 016
+- **Dauntless:** At the Final Phase of another player's turn, he can discard a basic card to force a target to discard an equipment card; if they cannot, he deals 1 damage to them instead.
+
+### Liu Bei: Hero arising from Troubled Times
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Standard SHU 001
+- **Benevolence:** During the play phase, he can give any number of hand cards to others; giving away two or more also heals him 1 HP. The once-per-Play-Phase heal is spent even if he is at full HP when the total reaches two, so a later injury that Play Phase does not heal him.
+- **Influencing** (Monarch skill): As Monarch, he can ask willing Shu allies to play Attack for him, with him counting as the damage source. A Shu helper equipped with Serpent Spear may discard 2 hand cards to play that Attack.
+
+### Guan Yu: Lord of the Beautiful Beard
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Standard SHU 002
+- **God of War:** He can treat any red-suited card (hand and equipment zone) as an Attack.
+
+### Zhang Fei: The Unstoppable Force
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Standard SHU 003
+- **Battle Cry** (passive): He has no limit on how many Attack cards he can use in a turn.
+
+### Zhuge Liang: The Prime Minister who is Past his Prime
+- Kingdom: Shu | Gender: Male | HP: 3 | ID: Standard SHU 004
+- **Stargazing:** In the preparation phase, look at the top X deck cards (X = number of alive players, max 5), then rearrange any number on top and put the rest on the bottom.
+- **Empty Fortress Stratagem** (passive): While he has an empty hand, he cannot be targeted by Attacks or Duels.
+
+### Zhao Yun: The Young General
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Standard SHU 005
+- **Braveheart:** He can interchange hand Attacks and hand Dodges: use a hand Attack as a Dodge or a hand Dodge as an Attack. Braveheart is hand-only. If Zhao Yun is equipped with Serpent Spear, he may discard 2 hand cards as an Attack and then convert that Attack to a Dodge through Braveheart.
+
+### Ma Chao: A Thousand Calvaries
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Standard SHU 006
+- **Horse Riding** (passive): He counts distances to other players as 1 less.
+- **Cavalry:** When he Attacks a target, he may perform a Judgement; if the judgment is red, the target cannot play Dodge against that Attack.
+
+### Huang Yueying: Veiled Heroine in Seclusion
+- Kingdom: Shu | Gender: Female | HP: 3 | ID: Standard SHU 007
+- **Cultivation:** When she uses a normal Spell card, after choosing targets and before it resolves, she draws a card. Delayed Spell cards do not trigger Cultivation.
+- **Wizardry** (passive): Her spell cards ignore range limits.
+
+### Lady Gan: Empress of Zhao Lie
+- Kingdom: Shu | Gender: Female | HP: 3 | ID: Standard SHU 016
+- **Divine Wisdom:** At Preparation Phase, she may discard her whole hand; if she discarded more cards than her current HP, she heals 1 HP.
+- **Prudence:** Whenever she heals 1 HP, she can let another player draw a card. Two cards if that player has an empty hand.
+
+### Sun Quan: The Young Ruler
+- Kingdom: Wu | Gender: Male | HP: 4 | ID: Standard WU 001
+- **Equilibrium:** Once per play phase, discard any number of cards (hand and equipment zone) to draw that many replacements.
+- **Deliverance** (Monarch skill, passive): When another Wu player uses a Peach on him, he heals 1 extra HP.
+
+### Gan Ning: The Flamboyant Ranger
+- Kingdom: Wu | Gender: Male | HP: 4 | ID: Standard WU 002
+- **Ambushment:** He can use any black-suited card (hand and equipment zone) as the spell card Burning Bridges.
+
+### Lv Meng: Infiltration Incognito
+- Kingdom: Wu | Gender: Male | HP: 4 | ID: Standard WU 003
+- **Composure:** If he did not use or play any Attack during his turn, he may skip his discard phase.
+
+### Huang Gai: The Dedicated Patriot
+- Kingdom: Wu | Gender: Male | HP: 4 | ID: Standard WU 004
+- **Self Sacrifice:** During the play phase, he can voluntarily lose 1 HP to draw two cards.
+
+### Zhou Yu: Commander-in-Chief
+- Kingdom: Wu | Gender: Male | HP: 3 | ID: Standard WU 005
+- **Heroic:** During the draw phase, he may draw one extra card.
+- **Sowing Distrust:** Once per play phase, pick a player to choose a suit. The target player draws and reveals a card from Zhou Yu's hand; if the revealed suit differs from the chosen one, the target player takes 1 damage (they keep the card either way).
+
+### Da Qiao: Reserved Beauty
+- Kingdom: Wu | Gender: Female | HP: 3 | ID: Standard WU 006
+- **Captivating:** She can play a diamond-suited card (hand and equipment zone) as the delayed spell Acedia.
+- **Deflection:** When targeted by an Attack, she can discard a card (hand or equipment zone) to redirect that Attack to another player in her attack range. Cannot pick the source of the Attack. 
+
+### Lu Xun: The Scholarly Tactician
+- Kingdom: Wu | Gender: Male | HP: 3 | ID: Standard WU 007
+- **Modesty** (passive): He cannot be targeted by Steal or Acedia.
+- **Second Wind:** Whenever he loses his last hand card, he draws one card.
+
+### Sun Shangxiang: The Enchanting Princess
+- Kingdom: Wu | Gender: Female | HP: 3 | ID: Standard WU 008
+- **Betrothment:** Once per play phase, discard two hand cards and pick an injured male playe; both heal 1 HP.
+- **Daredevil:** When she loses an equipped equipment card, she draws two cards.
+
+### Hua Tuo: Divine Physician
+- Kingdom: Qun | Gender: Male | HP: 3 | ID: Standard QUN 001
+- **First Aid:** Outside his own turn, he can use red-suited cards (hand or equipment zone) as Peaches.
+- **Prodigal Healer:** Once per play phase, discard a hand card to heal an injured player for 1 HP.
+
+### Lv Bu: Embodiment of Force
+- Kingdom: Qun | Gender: Male | HP: 4 | ID: Standard QUN 002
+- **Unrivaled** (passive): His Attacks require two Dodges to offset, and opponents in a Duel with him must play two Attacks each time the Duel demands one.
+
+### Diao Chan: The Seductive Dancer
+- Kingdom: Qun | Gender: Female | HP: 3 | ID: Standard QUN 003
+- **Lust:** Once per play phase, discard a card from your hand or Equipment Zone to force two male players to Duel each other. The first chosen male is the Duel initiator, so the second chosen male plays Attack first, with no extra prompt. It cannot be negated.
+- **Beauty Outshining the Moon:** In the Final Phase, she may draw a card.
+
+### Hua Xiong: The Haughty Gladiator
+- Kingdom: Qun | Gender: Male | HP: 6 | ID: Standard QUN 019
+- **Triumphant** (passive): When someone damages him with a red-suited Attack, that attacker may choose to heal 1 HP or draw a card.
+
+### Gongsun Zan: The General on the White Stallion
+- Kingdom: Qun | Gender: Male | HP: 4 | ID: Standard QUN 026
+- **Militia** (passive): While his HP is above 2, distances from him to others are reduced by 1; when his HP drops to 2 or less, distances from others to him increase by 1 instead.
+
+### Pan Feng: General of the Coalition
+- Kingdom: Qun | Gender: Male | HP: 4 | ID: Standard QUN 017
+- **Axe of Insanity**: After his Attack damages another player, he can move one equipment card from the target player's equipment zone to the discard pile or his own equipment zone.
+
+---
+
+## Wind Pack (8)
+
+### Xiahou Yuan: Lightning Fast Cheetah
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Wind WEI 006
+- **Godspeed:** He can forgo turn phases to count as using a distance-ignoring Attack: skip judgment and draw phases, and/or skip the play phase while discarding an equipment card. He can do both in one turn.
+
+### Cao Ren: The Big General
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Wind WEI 011
+- **Entrenched:** In the final phase, flip his general face-down to draw four cards then discard one; if the discarded card is equipment, he may equip it instead.
+- **Rescue:** Cards in his equipment zone can be used as Negation; when he flips face-up, he can discard a hand card to move a card on the battlefield.
+
+### Huang Zhong: Old but Vigorous
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Wind SHU 008
+- **Fearsome Archer:** His Attack range equals the number printed on the Attack card. After targeting someone with an Attack: if his hand size is at least the target's, the target cannot Dodge; if his HP is at most the target's, the Attack deals +1 damage.
+
+### Wei Yan: Bloodthirsty Lone Wolf
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Wind SHU 009
+- **Insane Bone:** After dealing damage to an adjacent player, he may heal 1 HP or draw a card.
+- **Conspiracy** (limited): In the play phase, lose any amount of HP to reduce distances to targets by X and gain X extra Attacks this turn (X = HP lost).
+
+### Xiao Qiao: Dramatic Beauty
+- Kingdom: Wu | Gender: Female | HP: 3 | ID: Wind WU 011
+- **Heavenly Scent:** When taking damage, discard a heart card to negate it and pick a player; then either have them lose 1 HP and draw cards equal to their lost HP (max 5), or have them lose 1 HP and gain the discarded card.
+- **Rosy Cheeks** (passive): Her spade cards (hand and equipment zone) count as hearts.
+
+### Zhou Tai: Twelve Scars
+- Kingdom: Wu | Gender: Male | HP: 4 | ID: Wind WU 013
+- **Undying** (passive): When dying, reveal the top deck card as a Scar on his general; if its point differs from existing Scars, heal to 1 HP, otherwise discard it. His hand limit equals his Scar count.
+- **Inspiring:** At the end of a player's final phase, if they have no hand cards, he can lose 1 HP to let them draw two cards.
+
+### Zhang Jiao: Heaven's General
+- Kingdom: Qun | Gender: Male | HP: 3 | ID: Wind QUN 010
+- **Thunder Strike:** When he uses or plays a Dodge, he can force a player to judge; a spade result deals 2 thunder damage to them, while a club result heals him 1 and deals 1 thunder damage to them.
+- **Dark Magic:** Before a judgment resolves, he may swap it with a black-suited card (hand and equipment zone).
+- **Yellow Sky** (Monarch skill): Once during each other Qun player's play phase, he can ask them to give him a Dodge or Lightning.
+
+### Yu Ji: The Peaceful Priest
+- Kingdom: Qun | Gender: Male | HP: 3 | ID: Wind QUN 011
+- **Bewilder:** Once per player's turn, he can play a hand card face-down while declaring it as any basic or normal spell card; others may challenge by revealing it. If truthful, the card fizzles; if a bluff, it still resolves and the challenger gains Grievance.
+
+---
+
+## Forest Pack (8)
+
+### Xu Huang: Rebirth of Great Warrior
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Forest WEI 010
+- **Out of Food:** He can play a black basic or equipment card as Rations Depleted; if the target has at least as many hand cards as him, range is ignored.
+- **Cut Off** (passive): Whenever another player skips their draw phase, he draws a card.
+
+### Cao Pi: Successor of the Hegemony
+- Kingdom: Wei | Gender: Male | HP: 3 | ID: Forest WEI 014
+- **Successor:** When another general is eliminated, he may either take all their cards or heal 1 HP.
+- **Banishment:** After taking damage, force a target to choose: draw X cards and flip their general face-down, or discard X cards and lose 1 HP (X = damage he took).
+- **Exalted** (Lord skill): When another Wei player's black judgment takes effect, they can let him draw a card.
+
+### Zhu Rong: Savage Queen
+- Kingdom: Shu | Gender: Female | HP: 4 | ID: Forest SHU 015
+- **Giant Elephant** (passive): Barbarian Invasion does not affect her; when others' Barbarian Invasions resolve, she takes the card.
+- **Fearsome Blade:** After targeting with an Attack, she can initiate a points duel; winning lets her take one of the target's cards, losing forces her to swap duel cards.
+
+### Meng Huo: Barbarian King
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Forest SHU 014
+- **Culprit** (passive): He is immune to Barbarian Invasion and counts as the damage source when others play it.
+- **Arise Again:** At the end of his discard phase, X players (X = red suits discarded this phase) each choose to draw a card or let him heal 1.
+
+### Sun Jian: Martial Emperor
+- Kingdom: Wu | Gender: Male | HP: 4 | ID: Forest WU 009
+- **Heroic Spirit:** In the preparation phase while injured, pick another player to either draw X then discard 1, or draw 1 then discard X (X = his lost HP).
+- **Break Captivity:** When he kills someone or is eliminated, all players draw X cards (X = times this skill has been used, including now).
+
+### Lu Su: Dogmatic Diplomat
+- Kingdom: Wu | Gender: Male | HP: 3 | ID: Forest WU 014
+- **Altruism:** Draw two extra cards in the draw phase; if his hand exceeds 5, he must give half (rounded down) to the player with the fewest hand cards.
+- **Association:** Once per play phase, pick two other players and discard X cards to make them exchange their entire hands (X = the difference in their hand sizes).
+
+### Jia Xu: Cold-Blooded Advisor
+- Kingdom: Qun | Gender: Male | HP: 3 | ID: Forest QUN 007
+- **Perfect Murder** (passive): During his turn, only the dying player and Jia Xu himself may use Peaches on someone in dying state.
+- **Total Chaos** (limited): In the play phase, force all other players in turn to either Attack the nearest player or lose 1 HP.
+- **Iron Curtain** (passive): He cannot be targeted by black-suited Spell cards.
+
+### Dong Zhuo: Tyrant
+- Kingdom: Qun | Gender: Male | HP: 8 | ID: Forest QUN 006
+- **Drunkard:** He can play a spade hand card as Wine; if that Wine boosts an Attack's damage, Breakdown is suppressed this turn.
+- **Lust** (passive): Attacks involving him and female players (either direction) require 2 Dodges to cancel.
+- **Breakdown** (passive): In the final phase, if he does not have the lowest HP, he loses 1 HP or reduces his max HP by 1.
+- **Tyrant** (Lord skill): When another Qun player deals damage, they may judge; a spade result heals him 1.
+
+---
+
+## Fire Pack (8)
+
+### Dian Wei: Ancient Evil
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Fire WEI 012
+- **Assault:** In the play phase, once per target, he can lose 1 HP or discard a weapon to deal 1 damage to anyone in his attack range.
+
+### Xun Yu: King's Hand
+- Kingdom: Wei | Gender: Male | HP: 3 | ID: Fire WEI 013
+- **Tiger against Wolf:** Once per play phase, initiate a points duel with a higher-HP player; winning makes them damage a chosen player in their range, losing means they damage him.
+- **Eternal Loyalty:** After taking 1 damage, pick a player to draw two cards; if their hand is smaller than their max HP, he draws one too.
+
+### Pang Tong: Fledgling Phoenix
+- Kingdom: Shu | Gender: Male | HP: 3 | ID: Fire SHU 010
+- **Chain Stratagems:** Club hand cards can be played as Iron Chains (or recast).
+- **Nirvana** (limited once per game): While dying or in his play phase, discard everything (hand, equipment zone, and judgement zone) to draw three cards and heal to 3 HP.
+
+### Zhuge Liang: Hidden Dragon
+- Kingdom: Shu | Gender: Male | HP: 3 | ID: Fire SHU 011
+- **Eight Trigrams** (passive): Without armor equipped, he is treated as having Eight Trigrams armor.
+- **Arson:** Red-suited hand cards can be used as Flame Tactic.
+- **See Through:** Black-suited hand cards can be used as Negation.
+
+### Taishi Ci: Loyal Warrior
+- Kingdom: Wu | Gender: Male | HP: 4 | ID: Fire WU 012
+- **Justice of Heaven:** Once per play phase, duel another player on points; winning grants an extra Attack with unlimited range that can hit an additional target, while losing forbids Attacks for the turn.
+
+### Pang De: Sweeping Knight
+- Kingdom: Qun | Gender: Male | HP: 4 | ID: Fire QUN 008
+- **Horse Riding** (passive): Distances from him to others are reduced by 1.
+- **Horse Archery:** When he Attacks a target, he can discard one of the target's cards (hand, equipment zone, and judgement zone); if it was equipment, the target cannot Dodge the Attack, otherwise the target gains the Attack card.
+
+### Yan Liang & Wen Chou: Tiger & Wolf
+- Kingdom: Qun | Gender: Male | HP: 4 | ID: Fire QUN 005
+- **Heroic Duo:** In the draw phase, reveal the top two deck cards and take one; this turn, hand cards of a different color than the taken card can be used as Duels. If he takes damage from his own Heroic Duo Duel, he gains Attacks played by others during that Duel.
+
+### Yuan Shao: Blue Blood
+- Kingdom: Qun | Gender: Male | HP: 4 | ID: Fire QUN 004
+- **Random Attack:** In the play phase, use two hand cards as Raining Arrows (each color-suit combo usable once per turn); dodging players draw a card, and if nobody took damage, he draws X cards (X = number of targets).
+- **Descent** (Lord skill, passive): His hand limit increases by twice the number of other Qun players.
+
+---
+
+## Mountain Pack (8)
+
+### Zhang He: Clear Foreseer
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Mountain WEI 009
+- **Flexibility:** Discard a hand card to skip a turn phase for a benefit: skipping draw lets him take a hand card from each of up to two players, while skipping play lets him move a card on the battlefield.
+
+### Deng Ai: Warrior of Strength
+- Kingdom: Wei | Gender: Male | HP: 4 | ID: Mountain WEI 015
+- **Military Farm:** When he loses cards outside his turn, he judges; hearts go to his hand, non-hearts become Farm tokens on his general, each reducing others' distance to him by 1.
+- **Strategic Pass** (awakened): In the preparation phase with 3+ Farms, lose 1 max HP to gain Raid, letting him use a Farm as a Steal spell card.
+
+### Jiang Wei: The Dragon's Mantle
+- Kingdom: Shu | Gender: Male | HP: 4 | ID: Mountain SHU 012
+- **Instigate:** Once per play phase, force another player to either Attack him or discard a card (hand or equipment zone).
+- **Follow the Master** (awakened): In the preparation phase with an empty hand, heal 1 or draw 2, then lose 1 max HP to gain Zhuge Liang's Stargazing skill.
+
+### Liu Shan: The Lord of Inaction
+- Kingdom: Shu | Gender: Male | HP: 3 | ID: Mountain SHU 013
+- **Relish** (passive): When Liu Shan is the target of an Attack, the source of the Attack must discard a basic card or the Attack has no effect.
+- **Delegation:** Skipping his Play Phase sets his hand limit to max HP; in the final phase he can discard a card (hand or equipment zone) to grant another player an extra turn.
+
+### Sun Ce: Conqueror of Jiang Dong
+- Kingdom: Wu | Gender: Male | HP: 4 | ID: Mountain WU 010
+- **Passionate:** Proactively using a red-suited Duel or Attack, or being targeted by them, lets him draw a card.
+- **Aura** (awakened): In the preparation phase at 2 or less HP, lose 1 max HP to gain Zhou Yu's Heroic (During your Draw Phase, you draw 1 additional card.) and Sun Jian's Heroic Spirit (During your Preparation Phase, if you are wounded, you may choose another player and select one option: 1. They draw X cards, then discard 1 card. Or 2. They draw 1 card, then discard X cards. X equals your missing HP).
+- **Hegemony** (Monarch skill): Once per other Wu player's play phase, they can perform a Point Duel against Sun Ce (he may decline if Awakened); Sun Ce obtains both cards used in the Point Duel.
+
+### Zhang Zhao & Zhang Hong: Brilliant Brothers
+- Kingdom: Wu | Gender: Male | HP: 3 | ID: Mountain WU 015
+- **Blunt Advice:** In the Play Phase, give an equipment card from hand to another player's equipment zone to draw a card.
+- **Stabilization:** At the end of another player's final phase, return one of their discarded cards to them and take the rest.
+
+### Cai Wenji: Girl in a Strange Land
+- Kingdom: Qun | Gender: Female | HP: 3 | ID: Mountain QUN 012
+- **Song of Sorrow:** After someone takes Attack damage, discard a card to make them perform a Judgement; Heart heal 1 HP, Diamond draw 2 cards, Club make the attacker discard 2 cards (hand or equipment zone), Spade flip the attacker's general (When a general is flipped, they lose their turn and flips the general back up instead).
+- **Broken Heart** (passive): Whoever eliminates her loses all their general skills.
