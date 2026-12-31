@@ -1,0 +1,12 @@
+{
+  "description": "Single-player English Sanguosha Progressive Web Application. Basic game plus the Strategem of Warfare Expansion toggle, Standard role version: 30 or 61 generals, 108 or 160 cards, 5-player to 8-player Identity against bots.",
+  "name": "sanguosha-pwa",
+  "private": true,
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "test": "node --test tests/*.test.js",
+    "bundle": "node tools/bundle.mjs"
+  },
+  "type": "module",
+  "version": "3.1.9"
+}
