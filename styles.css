@@ -1,0 +1,2880 @@
+/* Sanguosha table styles. Layout and liquid glass base reused from the
+   approved ui-prototype.html, extended for the real game prompts. */
+:root{
+    --ink:#f3ead9; --muted:#cbbfa5; --gold:#e8c98a; --accent:#c8452c; --good:#8fc97f;
+    --role-monarch:#C82828; --role-minister:#D98A16;
+    --role-rebel:#2E8B57; --role-turncoat:#2B5B84;
+    --role-unknown:#3d3d3d; --role-unknown-on-dark:#d8d8d8;
+    --wei:#2f5d8f; --shu:#a83226; --wu:#2e7d46; --neutral:#6d6d6d;
+    --glass:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 45%,rgba(255,255,255,.12));
+    --glassline:rgba(255,255,255,.38);
+    --dock:clamp(140px,31svh,238px);
+    --dock-ref:clamp(160px,35svh,262px);
+    --plate-h:clamp(11px,2.9svh,20px);
+    --pile-w:clamp(30px,4.2vw,42px);
+    --pile-h:calc(var(--pile-w) * 7 / 5 + 16px);
+    /* One general tile width for everyone: opponents match the
+       human tile exactly. In 8-player the human tile itself is
+       capped by width (body.mode8 below) so the top five never
+       overlap on narrower screens; equality holds either way. */
+    --human-tile-raw:calc((var(--dock-ref) - 72px) * 5 / 6);
+    --human-tile-w:var(--human-tile-raw);
+    --tile-w:var(--human-tile-w);
+    --name-col:clamp(13px,3.4svh,22px);
+    --seat-w:calc(var(--name-col) + 3px + var(--human-tile-w));
+    /* Selection and decision rings scale with viewport height:
+       thin on phones, the established weight on desktop. Glow
+       blur and spread scale with them, at a softer alpha. */
+    --ring:clamp(1.5px,.55svh,4px);
+    --ring-strong:clamp(2px,.7svh,5px);
+    --ring-sm:clamp(1.25px,.45svh,3px);
+    --glow:clamp(10px,4svh,36px);
+    --glow-spread:clamp(3px,1.2svh,11px);
+    --glow-sm:clamp(8px,3svh,26px);
+    --glow-sm-spread:clamp(2px,.8svh,7px);
+    --edge:clamp(1px,.35svh,2px);
+    /* One shared band height for the prompt box and End Turn. */
+    --prompt-h:clamp(25px,7svh,34px);
+    --endbtn-w:clamp(82px,24svh,112px);
+    --endbtn-right:calc(var(--seat-w) + 28px);
+    --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,
+      "Helvetica Neue",Arial,"Noto Sans","PingFang SC","Microsoft YaHei",
+      sans-serif;
+    --speed-factor:2;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden;color:var(--ink);
+    font-family:var(--font-sans);background:#141a18}
+  body{background:linear-gradient(rgba(8,12,11,.18),rgba(8,12,11,.42)),
+    url('assets/table-background.webp') center/cover no-repeat fixed}
+  button,input,select,textarea{font:inherit;color:var(--ink);cursor:pointer}
+  .glass{background:var(--glass);border:1px solid var(--glassline);border-radius:16px;
+    backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
+    box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12)}
+  #app{height:100dvh;display:flex;flex-direction:column;position:relative;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  /* No header bar: hamburger and Game Log float in the empty
+     top corners left by the top general row ends, phase is
+     small plain centred text with no bar behind it. Pause,
+     speed, and Game Log show only in game. The hamburger
+     also shows on the home screen, where its dropdown
+     carries Game Rules and Settings only. */
+  .cornerbtn{position:fixed;z-index:160;display:none;align-items:center;
+    justify-content:center;min-height:44px;height:44px;border-radius:999px;
+    top:calc(env(safe-area-inset-top) + 8px);pointer-events:auto;
+    touch-action:manipulation;backdrop-filter:none;
+    -webkit-backdrop-filter:none}
+  body.ingame .cornerbtn{display:flex}
+  #hamburgerbtn{display:flex}
+  #hamburgerbtn{left:calc(env(safe-area-inset-left) + 8px);width:52px;padding:0}
+  #logbtn{right:calc(env(safe-area-inset-right) + 8px);padding:0 18px;
+    font-size:15px;white-space:nowrap}
+  #phase{position:fixed;z-index:40;display:none;left:50%;
+    top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);
+    max-width:min(46vw,calc(100vw - 190px));text-align:center;
+    color:var(--muted);line-height:1.15;
+    font-size:clamp(11px,2.1svh,14.7px);white-space:normal;
+    overflow:visible;text-overflow:clip;
+    text-shadow:0 1px 6px #000;pointer-events:none}
+  body.ingame #phase{display:block}
+  #phase b{color:#fff}
+  #hamburgerbtn .bars{display:flex;flex-direction:column;gap:4px;pointer-events:none}
+  #hamburgerbtn .bars span{display:block;width:20px;height:3px;border-radius:2px;background:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.6)}
+  /* Gold dot: AI Takeover state visible with the dropdown shut. */
+  #hamburgerbtn .takeoverdot{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#e8b93c,#b8860b);border:1px solid rgba(255,255,255,.65);box-shadow:0 1px 5px rgba(0,0,0,.55);display:none;pointer-events:none}
+  #hamburgerbtn.takeover-on .takeoverdot{display:block}
+  /* Dropdown under the hamburger. Body-level fixed so it layers
+     over setup, table, dock, panels, and log.
+     No backdrop-filter, same as the corner buttons. */
+  #headmenu{position:fixed;z-index:60;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 60px);display:none;flex-direction:column;gap:2px;padding:6px;border-radius:16px;min-width:176px;background:linear-gradient(135deg,rgba(38,46,43,.92),rgba(20,26,24,.88));backdrop-filter:none;-webkit-backdrop-filter:none}
+  #headmenu.open{display:flex}
+  #headmenu button{display:flex;align-items:center;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;text-align:left;font-size:.98rem;line-height:1.15;touch-action:manipulation;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #headmenu button:hover,#headmenu button:active{background:rgba(255,255,255,.16)}
+  #table{position:relative;flex:1;min-height:0;margin:0 6px}
+
+  /* General tile: full-bleed art, hanging kingdom banner
+     over the top-left corner, health orbs rising from the
+     hand-count badge at bottom left. */
+  .seat{position:absolute;width:var(--human-tile-w);cursor:pointer;border-radius:13px;container-type:inline-size}
+  .seat .tile{aspect-ratio:5/6}
+  .seat.dim{opacity:.52}
+  .tile{position:relative;display:flex;width:100%;height:100%;border-radius:13px;overflow:hidden;container-type:inline-size;
+    border:var(--edge) solid rgba(255,255,255,.28);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+  .seat.current .tile,#me.current .tile{border-color:#7cfc00;
+    box-shadow:0 0 0 var(--ring) #7cfc00,0 0 var(--glow) var(--glow-spread) rgba(124,252,0,.72),0 18px 36px rgba(0,0,0,.68)}
+  .seat.targetable .tile{border-color:#f2c93c;
+    box-shadow:0 0 0 var(--ring) #f2c93c,0 0 var(--glow) var(--glow-spread) rgba(242,201,60,.72),0 18px 36px rgba(0,0,0,.68)}
+  .seat.chosen .tile{border-color:#ff4d00;
+    box-shadow:0 0 0 var(--ring-strong) #ff4d00,0 0 var(--glow) var(--glow-spread) rgba(255,77,0,.78),0 18px 36px rgba(0,0,0,.68)}
+  /* Hanging house banner: floats over the tile top-left
+     corner as an upside-down pentagon, flat top, vertical
+     sides, bottom tapering to a center point, no rod.
+     Sized from the shared tile width so opponents and the
+     human match. Top sits in the nameplate margin, so it
+     covers neither the name plate nor the role mark. The
+     kingdom name is one all-caps word rotated 90 degrees,
+     reading down the banner, centered in the rectangular
+     upper portion clear of the point. */
+  .kbanner{position:absolute;z-index:6;pointer-events:none;
+    left:calc(var(--tile-w) * .03);
+    top:calc(var(--plate-h) * 2 + 2px);
+    width:calc(var(--tile-w) * .21);
+    height:calc(var(--tile-w) * .34);
+    filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
+  .kcloth{display:flex;align-items:center;justify-content:center;
+    width:100%;height:100%;
+    padding-bottom:calc(var(--tile-w) * .07);
+    clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%);
+    font-weight:bold;line-height:1;letter-spacing:.05em;
+    font-size:min(calc(var(--tile-w) * .10),16px);
+    color:rgba(255,255,255,.95);text-shadow:0 1px 3px rgba(0,0,0,.65);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+  .ktext{display:block;white-space:nowrap;text-transform:uppercase;
+    transform:rotate(90deg)}
+  .kbanner.wei .kcloth{background:linear-gradient(180deg,#4778ad,var(--wei) 55%,#21476e)}
+  .kbanner.shu .kcloth{background:linear-gradient(180deg,#c44a3a,var(--shu) 55%,#7c241b)}
+  .kbanner.wu .kcloth{background:linear-gradient(180deg,#43a05e,var(--wu) 55%,#1f5c33)}
+  .kbanner.neutral .kcloth{background:linear-gradient(180deg,#8b8b8b,var(--neutral) 55%,#4c4c4c)}
+  /* Health orbs: bottom-adjusted column extending up from
+     the hand-count badge, clear of the badge below and the
+     banner above. Lost orbs empty from the top down, so the
+     last remaining health is the bottom orb. Six- and
+     seven-orb generals step the orb size down so the column
+     always fits the tile height. */
+  .orbs{position:absolute;z-index:4;left:2.5cqw;
+    bottom:min(30cqw,32px);
+    display:flex;flex-direction:column;gap:min(1.6cqw,3px)}
+  .orb{width:min(9.5cqw,15px);height:min(9.5cqw,15px);flex:0 0 auto;border-radius:50%;
+    box-shadow:inset -2px -3px 5px rgba(0,0,0,.35),inset 2px 3px 4px rgba(255,255,255,.75),0 1px 3px rgba(0,0,0,.5)}
+  .orbs.many6{gap:min(1.4cqw,2.5px)}
+  .orbs.many6 .orb{width:min(8.4cqw,14px);height:min(8.4cqw,14px)}
+  .orbs.many7{gap:min(1.2cqw,2.5px)}
+  .orbs.many7 .orb{width:min(7.2cqw,13px);height:min(7.2cqw,13px)}
+  .orb.hp-high{background:radial-gradient(circle at 32% 28%,#d9ffd2,#57c84f 45%,#1e7a2c)}
+  .orb.hp-mid{background:radial-gradient(circle at 32% 28%,#fff6c9,#f2c93c 48%,#a97b08)}
+  .orb.hp-low{background:radial-gradient(circle at 32% 28%,#ffd2c4,#e5482f 48%,#8f1d10)}
+  .orb.lost{background:radial-gradient(circle at 38% 32%,#9a9a9a,#5c5c5c 58%,#3d3d3d);
+    border:1px solid rgba(220,220,220,.75);
+    box-shadow:inset 0 3px 6px rgba(0,0,0,.75),inset 0 -2px 3px rgba(255,255,255,.28),0 1px 3px rgba(0,0,0,.5)}
+  .handfan{position:absolute;left:-8px;bottom:-8px;width:38px;height:34px;z-index:5;pointer-events:none;
+    filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+  .handfan .fan-card{position:absolute;left:10px;bottom:2px;width:17px;height:24px;border-radius:3px;
+    background:linear-gradient(150deg,#fffdf4,#e9dcc0);border:1.5px solid #7a5a2d;transform-origin:50% 92%}
+  .handfan .fan-card.a{transform:rotate(-24deg)}
+  .handfan .fan-card.b{transform:rotate(16deg)}
+  .handfan .fan-count{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);
+    font-weight:bold;font-size:.92rem;color:#171310;text-shadow:0 1px 0 #fff}
+  .artwrap{flex:1;position:relative;min-width:0}
+  .artwrap>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+  /* Name box: rotated column left of the tile (v1.18 block
+     at the end carries the geometry). Longest names always
+     show in full with no ellipsis and never cover the art. */
+  .nameplate{width:100%;height:var(--plate-h);margin:0 0 2px;
+    padding:0 2px;border-radius:9px;display:flex;align-items:center;
+    justify-content:center;text-align:center;white-space:nowrap;
+    overflow:hidden;font-weight:bold;
+    font-size:min(10.4cqw,15px);line-height:1;
+    letter-spacing:-.04em;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75);
+    background:linear-gradient(135deg,rgba(20,16,12,.58),rgba(20,16,12,.40));
+    border:1px solid rgba(255,255,255,.38);backdrop-filter:blur(9px) saturate(1.5);
+    -webkit-backdrop-filter:blur(9px) saturate(1.5);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.3)}
+  .nameplate.empty{visibility:hidden}
+  /* Role names in text surfaces carry their role color. */
+  .rolechip.monarch,.roletext.monarch,
+  #rolepopup .monarch{color:var(--role-monarch)}
+  .rolechip.minister,.roletext.minister,
+  #rolepopup .minister{color:var(--role-minister)}
+  .rolechip.rebel,.roletext.rebel,
+  #rolepopup .rebel{color:var(--role-rebel)}
+  .rolechip.turncoat,.roletext.turncoat,
+  #rolepopup .turncoat{color:var(--role-turncoat)}
+  .rolechip.unknown,.roletext.unknown{color:var(--role-unknown)}
+  .delayedstack{position:absolute;top:3px;left:26cqw;right:3px;z-index:3;
+    display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+  .equipstack{position:absolute;left:14cqw;right:3px;bottom:3px;z-index:3;
+    display:flex;flex-direction:column;gap:1px}
+  /* Strips scale with tile width (seat and #me are containers).
+     Icon and text are much smaller than before so the full
+     equipment name shows, wrapping inside the strip; even
+     Eight Trigrams Formation fits. Four strips plus a delayed
+     Spell fit the tile height. */
+  .equip,.delayed{display:flex;align-items:center;gap:1px;min-width:0;
+    font-size:clamp(5px,7cqw,9.5px);line-height:1;color:#fff;
+    letter-spacing:-.02em;
+    border-radius:6px;padding:0 2px;
+    background:linear-gradient(135deg,rgba(20,16,12,.72),rgba(20,16,12,.55));
+    border:1px solid rgba(255,255,255,.34);backdrop-filter:blur(9px) saturate(1.5);
+    -webkit-backdrop-filter:blur(9px) saturate(1.5);text-shadow:0 1px 3px #000;overflow:hidden}
+  .equip .icon{display:inline-flex;align-items:center;color:#fff;flex:0 0 auto}
+  .equip .icon svg{width:clamp(5px,8cqw,11px);height:clamp(5px,8cqw,11px);
+    fill:#fff;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  .equip .icon svg.weapon{width:clamp(5px,8cqw,11px);
+    height:clamp(5px,8cqw,11px);transform:rotate(18deg)}
+  .equip .icon svg.horse{width:clamp(5px,7.5cqw,10.5px);
+    height:clamp(5px,7.5cqw,10.5px)}
+  .equip .sr{flex:0 0 auto;font-weight:bold;color:#171310;
+    background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.56));
+    border-radius:3px;padding:0 1px;font-size:.95em}
+  .equip .sr.red{color:#b23a2e}
+  /* Full equipment name always shows: it wraps to a second or
+     third line inside the strip instead of ellipsising. */
+  .equip .ename{flex:1 1 auto;min-width:0;white-space:normal;
+    overflow-wrap:break-word}
+  .delayed{max-width:100%;font-weight:bold;white-space:normal;
+    overflow-wrap:break-word}
+  .equip .detail{flex:0 0 auto;margin-left:auto;color:var(--gold);
+    font-weight:bold}
+  /* Seat 2 and seat 8 (the human neighbours) occupy the middle
+     row at the two ends, centred at 58 percent of the table
+     band. The Deck and Discard piles sit inside them. */
+  #seat-left{left:8px;top:58%;transform:translateY(-50%)}
+  #seat-right{right:8px;top:58%;transform:translateY(-50%)}
+  /* Equal spacing: opponent centres step evenly from the left
+     middle general to the right middle general. Five-player
+     divides that span by three; eight-player by six below. */
+  #seat-top-left{top:28px;transform:translateX(-50%);
+    left:calc(8px + var(--seat-w) / 2 +
+      (100% - 16px - var(--seat-w)) / 3)}
+  #seat-top-right{top:28px;transform:translateX(-50%);
+    left:calc(8px + var(--seat-w) / 2 +
+      (100% - 16px - var(--seat-w)) * 2 / 3)}
+
+  #center{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:16px}
+  /* Deck inside the left middle general, Discard inside the
+     right middle general, toward the centre, lowered below
+     the top-row stacks so the piles never overlap a general.
+     The max() keeps desktop piles on the middle row while
+     phone piles drop clear of the top row; both stay above
+     the prompt bar and the End Turn zone. */
+  .pile{position:absolute;z-index:4;
+    top:max(calc(62% - var(--pile-h) / 2),
+      calc(var(--human-tile-w) * 6 / 5 + 18px));
+    width:calc(var(--pile-w) + 14px);text-align:center;color:#fff;
+    font-size:.72rem;line-height:1.2;opacity:.85;
+    text-shadow:0 1px 5px #000}
+  /* Discard box right edge aligns with the End Turn button's
+     left edge, so discarded cards fly toward the centre, not
+     toward the neighbouring general. Deck mirrors it. */
+  #deckpile{left:calc(var(--endbtn-right) + var(--endbtn-w) - 13px)}
+  #discardpile{right:calc(var(--endbtn-right) + var(--endbtn-w) - 13px)}
+  .pile .box{width:var(--pile-w);aspect-ratio:5/7;margin:0 auto;
+    border-radius:8px;display:flex;align-items:center;
+    justify-content:center;font-size:1.1rem;font-weight:bold;
+    color:var(--gold)}
+  .pile .box.discard{color:#2b2118;font-size:.68rem;padding:4px;text-align:center;
+    background:linear-gradient(135deg,rgba(246,239,221,.94),rgba(246,239,221,.78))}
+  #played{min-width:150px;text-align:center;color:#fff;font-size:.9rem;text-shadow:0 1px 6px #000;
+    display:flex;align-items:center;justify-content:center}
+  .showcard{width:clamp(88px,10.5vw,118px);aspect-ratio:5/7;display:flex;flex-direction:column;gap:2px;
+    padding:7px 8px 6px;text-align:left;color:#171310;border-radius:12px;
+    background:radial-gradient(ellipse at 50% 38%,#f8efdb,#efdfc0 62%,#e2cda2);
+    border:2px solid #8a6d3b;box-shadow:0 16px 36px rgba(0,0,0,.55),inset 0 0 0 1px rgba(122,90,45,.55);
+    animation:played-in calc(.28s * var(--speed-factor)) ease}
+  @keyframes played-in{from{transform:translateY(26px) scale(.82);opacity:0}to{transform:none;opacity:1}}
+  .showcard .cardhead{min-height:34px}
+  .showcard .suitrank{display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:bold;color:#171310}
+  .showcard .cname{font-weight:bold;font-size:.95rem;line-height:1.12;padding-top:2px;color:#171310}
+  .showcard.redsuit .suitrank,.showcard.redsuit .cname{color:#b23a2e}
+  .showcard .art{flex:1;position:relative;min-height:0;margin:0 -3px}
+  .showcard .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
+    -webkit-mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 56%,transparent 99%);
+    mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 56%,transparent 99%)}
+  .showcard .cardfoot{display:flex;justify-content:space-between}
+  .showcard .ctype{color:#6d5b40;font-size:.64rem;font-weight:bold;text-transform:uppercase;letter-spacing:.08em}
+  .showcard .crange{color:#6d5b40;font-size:.64rem;font-weight:bold}
+  #promptbar{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;
+    width:max-content;max-width:min(52vw,680px);min-height:var(--prompt-h);
+    border-radius:14px;padding:1px 3px 1px 11px}
+  #prompt{font-size:clamp(9px,1.45svh,11.5px);line-height:1.12;white-space:normal;overflow:visible;
+    overflow-wrap:break-word;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  #prompt b{color:var(--gold)}
+  .pillbtn{border-radius:999px;padding:6px 15px;min-height:34px}
+  #promptbar .pillbtn{height:calc(var(--prompt-h) - 4px);min-height:calc(var(--prompt-h) - 4px);padding:0 11px;font-size:clamp(9.5px,1.5svh,12px);line-height:1.1}
+  .pillbtn.primary{background:linear-gradient(135deg,#d8563c,#a83226);border:1px solid rgba(255,255,255,.45);
+    color:#fff;font-weight:bold;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 5px 16px rgba(0,0,0,.35)}
+  .pillbtn:disabled{opacity:.42;cursor:default}
+
+  /* Human area: liquid glass floating over the background */
+  #dockwrap{position:relative;flex:0 0 var(--dock)}
+  #dock{height:100%;display:flex;gap:12px;margin:0 10px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;border-bottom:0}
+  #endbtn{position:absolute;right:var(--endbtn-right);width:var(--endbtn-w);bottom:calc(100% + 3px);z-index:30;max-width:min(150px,calc(100vw - 20px));height:var(--prompt-h);min-height:var(--prompt-h);padding:0 15px;font-size:clamp(10.5px,1.7svh,13.6px);white-space:normal;overflow-wrap:break-word;hyphens:auto;text-wrap:balance;line-height:1.15;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 22px rgba(0,0,0,.5)}
+  #me{position:relative;flex:0 0 calc(var(--human-tile-w) + 8px);height:100%;
+    display:flex;flex-direction:column;cursor:pointer;
+    container-type:inline-size}
+  #me .tile{align-self:flex-start;width:var(--human-tile-w);height:auto;aspect-ratio:5/6;min-height:0}
+  #handwrap{flex:1;min-width:0;display:flex;flex-direction:column}
+  #hand{flex:1;display:flex;gap:9px;align-items:flex-end;min-height:0}
+  .card{flex:0 0 auto;height:100%;aspect-ratio:5/7;position:relative;overflow:hidden;padding:7px 8px 6px;text-align:left;
+    display:flex;flex-direction:column;gap:2px;min-height:0;color:#171310;
+    background:radial-gradient(ellipse at 50% 38%,#f8efdb,#efdfc0 62%,#e2cda2);
+    border:2px solid #8a6d3b;border-radius:12px;
+    box-shadow:0 8px 20px rgba(0,0,0,.42),inset 0 0 0 1px rgba(122,90,45,.55),inset 0 0 22px rgba(150,116,64,.35);
+    transition:transform .15s ease,box-shadow .15s ease}
+  .card:hover{transform:translateY(-6px)}
+  .card.selected{border-color:var(--accent);transform:translateY(-14px);box-shadow:0 0 0 var(--ring-sm) var(--accent),0 0 var(--glow-sm) var(--glow-sm-spread) rgba(200,69,44,.55),0 14px 28px rgba(0,0,0,.5)}
+  .card{opacity:1}
+  .card.unusable{filter:grayscale(1) brightness(.82);opacity:1;cursor:not-allowed}
+  .card.unusable:hover{transform:none}
+  .cardhead{display:flex;align-items:flex-start;gap:7px;min-height:36px}
+  .card .suitrank{display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:bold;color:#171310}
+  .card .suitrank .suit{font-size:1rem}
+  .card .suitrank .rank{font-size:.92rem}
+  .card.redsuit .suitrank,.card.redsuit .cname{color:#b23a2e}
+  .card .cname{font-weight:bold;font-size:.98rem;line-height:1.12;padding-top:2px;color:#171310}
+  .card .art{flex:1;position:relative;min-height:0;margin:0 -3px}
+  .card .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
+    -webkit-mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 56%,transparent 99%);
+    mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 56%,transparent 99%)}
+  .cardfoot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .card .ctype{color:#6d5b40;font-size:.66rem;font-weight:bold;text-transform:uppercase;letter-spacing:.08em}
+  .card .crange{color:#6d5b40;font-size:.66rem;font-weight:bold}
+  #actions{flex:0 0 104px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  #actions button{width:100%}
+  .skillbtn{transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+  .skillbtn.skill-ready{background:linear-gradient(180deg,#ffedb5,#f3d98b 55%,#e8c98a);
+    border:1px solid #c9a24d;color:#4a3510;font-weight:bold;
+    box-shadow:0 5px 0 #a97b08,0 11px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.9)}
+  .skillbtn.skill-ready:hover{transform:translateY(-1px);
+    box-shadow:0 6px 0 #a97b08,0 13px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.9)}
+  .skillbtn.skill-on{background:linear-gradient(180deg,#eec25e,#d9a441 60%,#c98f2e);
+    border:1px solid #a97b08;color:#3d2a08;font-weight:bold;transform:translateY(4px);
+    box-shadow:0 1px 0 #8a6206,0 4px 10px rgba(0,0,0,.4),inset 0 3px 8px rgba(90,60,5,.45)}
+  .skillbtn.skill-unusable{background:var(--glass);border:1px solid var(--glassline);
+    color:rgba(243,234,217,.55);opacity:.6;cursor:not-allowed;box-shadow:none;
+    backdrop-filter:blur(14px) saturate(.4);-webkit-backdrop-filter:blur(14px) saturate(.4)}
+
+  #rolepopup{position:fixed;z-index:60;display:none;flex-direction:column;gap:2px;padding:6px;border-radius:14px;min-width:132px}
+  #rolepopup.open{display:flex}
+  #rolepopup button{text-align:left;border:0;background:transparent;border-radius:9px;padding:7px 11px;font-weight:bold;font-size:.92rem}
+  #rolepopup button:hover{background:rgba(255,255,255,.22)}
+  #rolepopup .unknown{color:var(--role-unknown-on-dark)}
+  #logdrawer{position:fixed;top:0;right:0;height:100dvh;width:min(340px,86vw);z-index:40;padding:16px;
+    border-radius:0;transform:translateX(105%);transition:transform .2s ease;display:flex;flex-direction:column;gap:8px}
+  #logdrawer.open{transform:none}
+  #logdrawer h2{margin:0;font-size:1.05rem}
+  #log{flex:1;overflow-y:auto;font-size:.92rem;line-height:1.45}
+  #log div{margin:4px 0}
+  #log .head{color:var(--gold);font-weight:bold;margin-top:10px}
+  #sheet{position:fixed;inset:0;background:rgba(8,10,9,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+  #sheet.open{display:flex}
+  #sheet .box{max-width:520px;width:100%;max-height:88svh;overflow-y:auto;padding:18px;border-radius:20px}
+  #sheet h2{margin:0 0 2px}
+  #sheet .sub{color:var(--muted);margin-bottom:10px}
+  #sheet .skill{margin:10px 0}
+  #sheet .skill b{color:var(--gold)}
+  #sheet .carddetail{text-align:center}
+  #sheet .carddetail img{width:min(240px,70%);aspect-ratio:1/1;object-fit:contain;border-radius:12px;
+    -webkit-mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 58%,transparent 99%);
+    mask-image:radial-gradient(ellipse 97% 93% at 50% 50%,#000 58%,transparent 99%)}
+  #sheet .carddetail .meta{color:var(--muted);margin:6px 0}
+  #sheet .carddetail .effect{font-size:1.02rem;line-height:1.55;margin:10px 0 16px;text-align:left}
+
+
+  /* Skill activation prompt and Stargazing */
+  #skillmodal{position:fixed;inset:0;z-index:58;display:none;align-items:center;justify-content:center;
+    background:rgba(8,10,9,.55);padding:14px}
+  #skillmodal.open{display:flex}
+  #skillmodal .box{border-radius:22px;padding:18px 20px;max-width:96vw;max-height:92svh;overflow:auto}
+  #skillmodal h2{margin:0 0 4px;font-size:1.25rem}
+  #skillmodal .sub{color:var(--muted);margin-bottom:12px}
+  #skillmodal .btnrow{display:flex;gap:10px;justify-content:center;margin-top:14px}
+  #skillmodal .btnrow .pillbtn{min-width:96px;min-height:40px}
+  .sgrow{display:flex;align-items:center;gap:8px;margin:8px 0}
+  .sglabel{flex:0 0 86px;text-align:right;font-weight:bold;color:var(--gold);font-size:.85rem}
+  .sgslot{flex:0 0 auto;width:min(104px,15vw);aspect-ratio:5/7;border:2px dashed rgba(232,201,138,.45);
+    border-radius:12px;display:flex}
+  .sgslot.dragover{border-color:#f2c93c;background:rgba(242,201,60,.16)}
+  .sgcard{flex:1;height:100%;cursor:grab}
+  .sgcard:hover{transform:none}
+  .sgcard.picked{border-color:#f2c93c;box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 10px 24px rgba(0,0,0,.5)}
+  .sgcard .cname{font-size:.82rem}
+  .sgcard .cardhead{min-height:28px}
+
+  /* Start, mode, and general selection screens */
+  .screen{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 18px)
+      calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 18px);
+    background:linear-gradient(rgba(8,12,11,.30),rgba(8,12,11,.58))}
+  .screen.open{display:flex}
+  .screen h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);letter-spacing:.14em;text-align:center;
+    text-shadow:0 3px 18px #000,0 0 42px rgba(232,201,138,.35)}
+  .screen .tagline{text-align:center;color:var(--muted);margin:4px 0 0;text-shadow:0 1px 6px #000}
+  .modewrap{flex:1;display:flex;align-items:center;justify-content:center;gap:22px;min-height:0}
+  .modecard{width:min(340px,42vw);padding:22px 24px;border-radius:24px;text-align:left;
+    transition:transform .15s ease,box-shadow .15s ease}
+  .modecard:hover{transform:translateY(-4px)}
+  .modecard.selected{border-color:#f2c93c;box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 0 var(--glow) var(--glow-sm-spread) rgba(242,201,60,.6)}
+  .modecard .big{font-size:2.2rem;font-weight:bold;color:#fff}
+  .modecard .sub{color:var(--gold);font-weight:bold;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
+  .modecard p{color:var(--ink);line-height:1.55;margin:10px 0 0}
+  .modecard .roles{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+  .roletext{font-weight:bold}
+  .rolechip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:bold;
+    background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,255,255,.62))}
+  .screenfoot{display:flex;align-items:center;justify-content:center;gap:12px}
+  .screenfoot .pillbtn{min-height:44px;padding:8px 28px;font-size:1.02rem}
+  #startscreen .watermark{position:absolute;left:calc(env(safe-area-inset-left) + 14px);
+    bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:1;pointer-events:none;
+    font-size:.68rem;line-height:1.4;letter-spacing:.02em;color:rgba(255,255,255,.82);
+    text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 8px rgba(0,0,0,.45)}
+  #startscreen .watermark .wm-line{display:block}
+  #selectscreen h1{font-size:clamp(1.4rem,3.4vw,2rem)}
+  .yourrole{text-align:center;margin-top:6px;font-size:1rem;text-shadow:0 1px 6px #000}
+  .yourrole .rolechip{font-size:.95rem;padding:3px 14px}
+  .filters{display:flex;justify-content:center;gap:8px;margin:10px 0}
+  .filters button{border-radius:999px;padding:4px 16px;min-height:32px}
+  .filters button.selected{border-color:#f2c93c;color:#fff;font-weight:bold;
+    box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 0 var(--glow-sm) var(--glow-sm-spread) rgba(242,201,60,.55)}
+  .selectwrap{flex:1;display:flex;gap:16px;min-height:0}
+  #generalgrid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));
+    gap:10px;overflow-y:auto;padding:6px;align-content:start}
+  .gpick{position:relative;border-radius:13px;overflow:hidden;padding:0;border:2px solid rgba(255,255,255,.28);
+    background:#222;aspect-ratio:5/6;text-align:left;transition:transform .13s ease,box-shadow .13s ease}
+  .gpick:hover{transform:translateY(-3px)}
+  .gpick.selected{border-color:#f2c93c;box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 0 var(--glow-sm) var(--glow-sm-spread) rgba(242,201,60,.65)}
+  .gpick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center}
+  /* Selection tiles are pure art; name, kingdom, and health
+     live only in the detail panel beside them. */
+  #generaldetail{flex:0 0 min(320px,34vw);padding:16px;border-radius:20px;overflow-y:auto}
+  #generaldetail img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top center;border-radius:14px;
+    border:2px solid rgba(255,255,255,.3)}
+  #generaldetail h2{margin:10px 0 2px}
+  #generaldetail .sub{color:var(--muted);margin-bottom:8px}
+  #generaldetail .skill{margin:9px 0;line-height:1.45}
+  #generaldetail .skill b{color:var(--gold)}
+  /* 8-player width cap: five human-size tiles across the top
+     need tile <= (viewport - 64px) / 7 with breathing gaps.
+     The human tile caps with them, so all eight stay equal. */
+  body.mode8{--human-tile-w:min(var(--human-tile-raw),
+    calc((100vw - 64px) / 7 - var(--name-col) - 3px))}
+  body.mode8 #center{bottom:48px}
+  /* Eight-player arc: all seven opponents share one equal
+     centre step from seat 2 at the left end to seat 8 at the
+     right end, so adjacent gaps match along the whole arc and
+     seat 3 and seat 7 sit well in from the ends. Tops follow
+     a shallow arc with the centre highest; seat 2 and seat 8
+     sit on the middle row at the ends, piles inside them. */
+  #seat-left-top{top:36px;transform:translateX(-50%);
+    left:calc(8px + var(--seat-w) / 2 +
+      (100% - 16px - var(--seat-w)) / 6)}
+  #seat-right-top{top:36px;transform:translateX(-50%);
+    left:calc(8px + var(--seat-w) / 2 +
+      (100% - 16px - var(--seat-w)) * 5 / 6)}
+  #seat-left-bottom{left:8px;top:58%;transform:translateY(-50%)}
+  #seat-right-bottom{right:8px;top:58%;transform:translateY(-50%)}
+  #seat-top-center{left:50%;top:28px;transform:translateX(-50%)}
+  body.mode8 #seat-top-left{top:32px;
+    left:calc(8px + var(--seat-w) / 2 +
+      (100% - 16px - var(--seat-w)) / 3)}
+  body.mode8 #seat-top-right{top:32px;
+    left:calc(8px + var(--seat-w) / 2 +
+      (100% - 16px - var(--seat-w)) * 2 / 3)}
+  #startscreen{background:linear-gradient(rgba(10,16,20,.06),rgba(10,16,20,.34)),
+    url('assets/start-art.webp') center/cover no-repeat}
+  #startscreen h1{color:#17303a;text-shadow:0 1px 0 rgba(255,255,255,.65),0 4px 26px rgba(255,255,255,.5)}
+  #startscreen .tagline{color:#274b57;font-size:clamp(1rem,2.4vw,1.35rem);letter-spacing:.22em;
+    text-transform:uppercase;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+  #startscreen .modecard{width:min(330px,42vw);text-align:center;padding:20px 22px}
+  #startscreen .modecard .big{font-size:clamp(1.35rem,3vw,1.9rem);color:#17303a;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+  #startscreen .modecard .roles{justify-content:center}
+  .emptytile{aspect-ratio:5/6;border-radius:13px;border:2px dashed rgba(255,255,255,.5);
+    background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+    backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;
+    text-shadow:0 1px 6px #000}
+  .emptytile .seatno{font-size:2rem;font-weight:bold;color:var(--gold)}
+  .emptytile .seatlabel{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+  #me .emptytile{width:var(--human-tile-w);height:auto;aspect-ratio:5/6}
+  /* Setup panel, v1.24.0: about 70 percent of the whole screen
+     (94vw by 78svh), fixed at body level over seats and dock
+     alike; the dock has no use during setup, so the panel may
+     cover it. The top edge sits below the 44px corner buttons,
+     which stay tappable above it. The whole panel scrolls as
+     one: title, tiles, detail, then Confirm last in the flow,
+     never a fixed footer row eating vertical space. */
+  #setup{position:fixed;left:50%;z-index:35;flex-direction:column;
+    top:calc(env(safe-area-inset-top) + 60px);
+    transform:translateX(-50%);
+    width:min(1240px,94vw);
+    height:min(78svh,calc(100svh - env(safe-area-inset-top) -
+      env(safe-area-inset-bottom) - 72px));
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    padding:18px 26px 22px;border-radius:24px;text-align:center}
+  #setup .step{color:var(--gold);letter-spacing:.18em;text-transform:uppercase;font-size:.76rem;font-weight:bold}
+  #setup h2{margin:4px 0 6px;font-size:1.45rem}
+  #setup p{margin:6px auto 12px;line-height:1.55;max-width:560px}
+  #setup .choices{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:10px 0 14px}
+  #setup .gpick{width:clamp(140px,13vw,190px);flex:0 0 auto}
+  #setup .bigrole{font-size:1.6rem;margin:7svh 0}
+  #setup .bigrole .rolechip{font-size:1.3rem;padding:5px 22px}
+  #setup .monarchshow{display:flex;justify-content:center;margin:8px 0 12px}
+  #setup .monarchshow .gpick{width:clamp(170px,16vw,230px)}
+
+  #startscreen .modecard{width:min(300px,40vw);height:196px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px}
+  #startscreen .modecard .modeline{font-size:1.05rem;letter-spacing:.3em;text-transform:uppercase;
+    color:#274b57;font-weight:bold}
+  #startscreen .modecard .roles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px}
+  #setup>*{flex:0 0 auto}
+  #setup .pickwrap{display:flex;gap:18px;align-items:stretch;text-align:left;
+    width:100%;max-width:1080px;margin:0 auto}
+    #setup .choices{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;
+    gap:12px;margin:4px 0}
+  #setup .pickdetail{flex:1;min-width:220px;border-radius:16px;padding:15px 18px;
+    background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.07));
+    border:1px solid rgba(255,255,255,.38)}
+  #setup .pickdetail h3{margin:0 0 2px;font-size:1.15rem}
+  #setup .pickdetail .sub{color:var(--muted);margin-bottom:8px}
+  #setup .pickdetail .skill{margin:9px 0;line-height:1.5;font-size:1rem}
+  #setup .pickdetail .skill b{color:var(--gold)}
+  #setup .confirmrow{margin-top:16px;padding-bottom:2px;text-align:center}
+  #setup .confirmrow .pillbtn{min-height:46px;padding:8px 42px}
+  @media (max-height:460px){
+    #center{bottom:40px}
+    .showcard{width:74px}
+  }
+
+/* Real game additions: prompt buttons, skill button stack, decision modals,
+   take-card areas, distribute, game over, dead seats. */
+#promptbtns{display:flex;align-items:center;gap:8px}
+#actions{flex:0 0 104px;overflow-y:auto;scrollbar-width:thin;container-type:inline-size}
+#skillbtns{display:flex;flex-direction:column;gap:8px;min-width:0}
+/* Skill names always stay inside their button: the type scales
+   with the actions column, multi-word names wrap, and long single
+   words such as Equilibrium hyphenate instead of extruding. */
+.skillbtn{max-width:100%;min-width:0;white-space:normal;
+  overflow-wrap:break-word;hyphens:auto;text-wrap:balance;
+  line-height:1.15;text-align:center;
+  transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+#skillbtns .skillbtn{width:100%;padding:6px 7px;
+  font-size:clamp(10.5px,1.75svh,14px);
+  font-size:clamp(10.5px,13cqw,14.5px)}
+#promptbtns .skillbtn{max-width:min(240px,44vw);padding:3px 12px;
+  font-size:clamp(11px,1.75svh,13px)}
+#hand{overflow-x:auto;overflow-y:hidden;padding:16px 2px 4px;scrollbar-width:thin}
+.card.eligible{border-color:#f2c93c;box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 0 var(--glow-sm) var(--glow-sm-spread) rgba(242,201,60,.62),0 8px 20px rgba(0,0,0,.42)}
+.card .equippedtag{position:absolute;top:34px;right:5px;font-size:.58rem;font-weight:bold;
+  text-transform:uppercase;letter-spacing:.06em;color:#fff;background:rgba(20,16,12,.68);
+  border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:1px 7px}
+#me.targetable .tile{border-color:#f2c93c;
+  box-shadow:0 0 0 var(--ring) #f2c93c,0 0 var(--glow) var(--glow-spread) rgba(242,201,60,.72),0 18px 36px rgba(0,0,0,.68)}
+#me.chosen .tile{border-color:#ff4d00;
+  box-shadow:0 0 0 var(--ring-strong) #ff4d00,0 0 var(--glow) var(--glow-spread) rgba(255,77,0,.78),0 18px 36px rgba(0,0,0,.68)}
+#me.dim{opacity:.52}
+.seat.dead .tile,#me.dead .tile{filter:grayscale(.9);opacity:.62}
+.deadtag{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%) rotate(-8deg);z-index:6;
+  font-weight:bold;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem;color:#fff;
+  background:rgba(20,16,12,.72);border:1px solid rgba(255,255,255,.55);border-radius:8px;
+  padding:3px 12px;text-shadow:0 1px 4px #000;pointer-events:none}
+.playedby{margin-top:5px;font-size:.8rem;color:#fff;text-shadow:0 1px 6px #000}
+.showcard.noanim{animation:none}
+#skillbox.wide{width:min(880px,96vw)}
+#skillbox .optionlist{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+#skillbox .optionlist .pillbtn{min-height:42px;text-align:left;padding:8px 16px}
+.pickcards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0}
+.pickcard{width:clamp(84px,12vw,112px);aspect-ratio:5/7;height:auto;flex:0 0 auto}
+.pickcard:hover{transform:translateY(-3px)}
+.pickcard.selected{border-color:#f2c93c;transform:translateY(-8px);
+  box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 0 var(--glow-sm) var(--glow-sm-spread) rgba(242,201,60,.65)}
+.pickcard .cname{font-size:.82rem}
+.pickcard .cardhead{min-height:28px}
+.modalcount{text-align:center;color:var(--gold);font-weight:bold;margin-top:4px}
+.tc-zone{border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:10px 12px;
+  background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04))}
+.tc-zone h3{margin:0 0 8px;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.tc-top{margin-bottom:12px}
+.eq-row{margin-bottom:12px}
+.eq-card{width:clamp(76px,11vw,104px);aspect-ratio:5/7;height:auto}
+.tc-bottom{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tc-cards{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;min-height:44px;align-items:center}
+.tc-none{color:var(--muted);font-size:.9rem}
+.cardback{width:64px;aspect-ratio:5/7;border-radius:10px;border:2px solid #8a6d3b;padding:5px;
+  background:radial-gradient(ellipse at 50% 42%,#a83226,#7c241b 62%,#571811);
+  box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 0 0 2px rgba(243,234,217,.55);
+  display:flex;align-items:center;justify-content:center;color:#f3ead9;
+  font-size:1.35rem;font-weight:bold;text-shadow:0 1px 4px #000;transition:transform .13s ease}
+.cardback:hover{transform:translateY(-5px);border-color:#f2c93c}
+.tc-card{width:clamp(70px,9.5vw,92px);aspect-ratio:5/7;height:auto}
+.dist-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dist-assigned{font-size:.82rem;font-weight:bold;color:var(--gold);min-height:1.1em;text-shadow:0 1px 4px #000}
+.playerchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.playerchips .pillbtn{min-height:38px}
+#menupopup,#gameover{display:none;position:fixed;inset:0;z-index:55;background:rgba(8,10,9,.5);
+  align-items:center;justify-content:center;padding:14px}
+#menupopup.open,#gameover.open{display:flex}
+.menubox{padding:20px 22px;border-radius:20px;text-align:center;min-width:min(280px,88vw);max-width:520px}
+.menubox h2{margin:0 0 14px}
+.menubox p{margin:0 0 16px;line-height:1.55}
+.menubox .pillbtn{display:block;width:100%;margin-bottom:9px;min-height:42px}
+.menubox .pillbtn:last-child{margin-bottom:0}
+#gameover{z-index:57}
+#setup .waiting{color:var(--muted);margin:8px 0 4px}
+#setup .monarchline{margin:2px 0 10px;color:var(--muted)}
+#setup .monarchline .linesep{margin:0 6px}
+@media (max-height:460px){
+  .pickcard{width:78px}
+  .cardback{width:52px}
+  .tc-card{width:70px}
+  #skillmodal .box{padding:12px 14px}
+  .sgslot{width:min(84px,14vw)}
+}
+
+#sheet{z-index:70}
+#prompt{flex:1 1 auto;min-width:0}
+#promptbtns{flex-wrap:wrap;justify-content:flex-end}
+#promptbtns .skillbtn{width:auto}
+
+/* Game Rules and Settings panels, target order badge, public reveal log. */
+#rulesview,#settingsview{display:none;position:fixed;inset:0;z-index:65;
+  background:rgba(8,10,9,.55);align-items:center;justify-content:center;padding:12px}
+#rulesview.open,#settingsview.open{display:flex}
+.panelbox{display:flex;flex-direction:column;width:min(860px,96vw);
+  max-height:94svh;padding:16px 20px;border-radius:22px}
+#settingsview .panelbox{width:min(640px,96vw)}
+.panelhead{display:flex;align-items:center;justify-content:space-between;
+  gap:12px;margin-bottom:10px}
+.panelhead h2{margin:0;font-size:1.3rem}
+.panelhead .pillbtn{min-height:36px;padding:5px 18px}
+#rulesbody{overflow-y:auto;padding-right:6px;line-height:1.55;font-size:.98rem;
+  scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#rulesbody h2{margin:20px 0 8px;font-size:1.22rem;color:var(--gold);
+  border-bottom:1px solid rgba(232,201,138,.4);padding-bottom:4px}
+#rulesbody h2:first-child{margin-top:2px}
+#rulesbody h3{margin:16px 0 6px;font-size:1.05rem;color:var(--gold)}
+#rulesbody h4{margin:14px 0 6px;font-size:1rem;color:var(--gold)}
+#rulesbody p{margin:7px 0}
+#rulesbody ul,#rulesbody ol{margin:7px 0;padding-left:24px}
+#rulesbody li{margin:4px 0}
+#rulesbody b{color:#fff}
+#rulesbody code{font-family:inherit;font-size:.88em;
+  background:rgba(20,16,12,.45);border-radius:5px;padding:0 5px}
+.rulestablewrap{overflow-x:auto;margin:10px 0}
+#rulesbody table{border-collapse:collapse;min-width:min(480px,100%)}
+#rulesbody th,#rulesbody td{border:1px solid rgba(255,255,255,.32);
+  padding:6px 12px;text-align:center}
+#rulesbody th{background:rgba(20,16,12,.45);color:var(--gold)}
+#rulesbody td{background:rgba(255,255,255,.07)}
+#settingsbody{overflow-y:auto;scrollbar-width:thin}
+.settingrow{display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px 18px;padding:12px 2px;
+  border-top:1px solid rgba(255,255,255,.2)}
+.settingrow:first-child{border-top:0}
+.settinglabel{font-weight:bold;font-size:1.02rem}
+.settingdesc{color:var(--muted);font-size:.88rem;line-height:1.45;margin-top:3px;
+  max-width:300px}
+.settingcontrol{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.segmented{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;
+  border:1px solid var(--glassline);border-radius:18px;padding:2px;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  backdrop-filter:blur(12px) saturate(1.5);-webkit-backdrop-filter:blur(12px) saturate(1.5)}
+.segment{border:0;background:transparent;padding:8px 10px;min-height:38px;
+  border-radius:999px;font-size:.9rem;color:var(--muted)}
+.segment.selected{background:linear-gradient(180deg,#ffedb5,#e8c98a);
+  color:#4a3510;font-weight:bold;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.settingvalue{font-weight:bold;color:var(--gold);min-width:36px;text-align:left}
+.targetorder{position:absolute;left:-9px;top:52px;z-index:7;width:26px;height:26px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#ffedb5,#e8c98a);color:#4a3510;
+  font-weight:bold;font-size:.95rem;border:2px solid #a97b08;
+  box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}
+#log .public-reveal{color:var(--gold);font-weight:bold;
+  border-left:3px solid var(--gold);padding-left:8px}
+@media (max-height:460px){
+  .panelbox{padding:10px 14px}
+  #rulesbody{font-size:.92rem;line-height:1.48}
+  .settingrow{padding:8px 2px}
+  .segment{padding:6px 10px;min-height:34px;font-size:.85rem}
+}
+
+/* Dynamic actor border, action arrows, damage, center stack, Bumper
+   Harvest popup, and log access above every popup. */
+#logdrawer{z-index:140}
+#menupopup{z-index:90}
+#gameover{z-index:85}
+#rulesview,#settingsview{z-index:95}
+#rolepopup{z-index:80}
+.seat .tile,#me .tile{transition:box-shadow .18s ease,border-color .18s ease}
+#center{z-index:5;max-width:97vw;gap:12px;pointer-events:none}
+#played{display:flex;align-items:flex-start;justify-content:center;
+  gap:clamp(10px,2.2svh,18px);min-width:0;text-align:center}
+.center-slot{display:flex;flex-direction:column;align-items:center;gap:4px;
+  min-width:0}
+#played[data-count="4"]{gap:clamp(8px,1.8svh,14px)}
+#played[data-count="5"]{gap:clamp(7px,1.5svh,12px)}
+#played[data-count="4"] .center-slot + .center-slot{margin-left:-6px}
+#played[data-count="5"] .center-slot + .center-slot{margin-left:-14px}
+#played .showcard{animation:none}
+#played[data-count="1"] .showcard{width:min(clamp(92px,11vw,140px),19svh)}
+#played[data-count="2"] .showcard{width:min(clamp(86px,10.4vw,132px),18.5svh)}
+#played[data-count="3"] .showcard{width:min(clamp(78px,9.6vw,122px),18svh)}
+#played[data-count="4"] .showcard{width:clamp(68px,8.8vw,112px)}
+#played[data-count="5"] .showcard{width:clamp(62px,8vw,104px)}
+/* Whole-hand discard costs lay every card face up; past five
+   they shrink and overlap so the row still fits the table. */
+#played[data-count="6"] .showcard,#played[data-count="7"] .showcard,
+#played[data-count="8"] .showcard,#played[data-count="9"] .showcard,
+#played[data-count="10"] .showcard{width:clamp(52px,7vw,88px)}
+#played[data-count="6"] .center-slot + .center-slot,
+#played[data-count="7"] .center-slot + .center-slot,
+#played[data-count="8"] .center-slot + .center-slot,
+#played[data-count="9"] .center-slot + .center-slot,
+#played[data-count="10"] .center-slot + .center-slot{margin-left:-18px}
+#played .showcard.resolving{border-color:#a83226;
+  box-shadow:0 0 0 var(--ring-sm) rgba(232,201,138,.8),0 16px 36px rgba(0,0,0,.55),
+    inset 0 0 0 1px rgba(122,90,45,.55)}
+.playedby{max-width:100%;white-space:normal;overflow-wrap:break-word;
+  text-align:center;margin-top:0;padding:1px 8px;border-radius:999px;
+  font-size:.7rem;line-height:1.35;background:rgba(20,16,12,.58);
+  border:1px solid rgba(255,255,255,.28)}
+#fxlayer{position:fixed;inset:0;z-index:45;pointer-events:none;
+  overflow:hidden}
+#arrowlayer{position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none}
+.brush-fill{fill:#df1620;opacity:.94;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.brush-streak{fill:none;stroke:#8f0d16;stroke-width:1.6;opacity:.42;
+  stroke-dasharray:18 7 42 9;stroke-linecap:round}
+.fx-clone{position:fixed;z-index:46;pointer-events:none;
+  transform-origin:center;will-change:transform,opacity}
+.fx-clone .showcard{width:100%}
+#actionbanner{position:fixed;left:50%;top:64px;z-index:48;
+  transform:translate(-50%,-8px);opacity:0;pointer-events:none;
+  padding:8px 18px;border-radius:999px;font-size:.96rem;font-weight:bold;
+  white-space:normal;text-align:center;line-height:1.35;max-width:94vw;
+  overflow-wrap:break-word;border-radius:20px;
+  transition:opacity .18s ease,transform .18s ease}
+#actionbanner.open{opacity:1;transform:translate(-50%,0)}
+#bumperpopup{position:fixed;left:50%;top:46px;z-index:46;
+  transform:translate(-50%,-10px);opacity:0;visibility:hidden;
+  pointer-events:none;max-width:94vw;padding:10px 14px 12px;
+  border-radius:18px;transition:opacity .2s ease,transform .2s ease,
+    visibility .2s}
+#bumperpopup.open{opacity:1;visibility:visible;
+  transform:translate(-50%,0)}
+#bumperpopup.interactive{pointer-events:auto}
+.bumperhead{display:flex;align-items:center;justify-content:space-between;
+  gap:22px;margin-bottom:8px;font-size:.95rem}
+.bumperhead span{color:var(--gold);font-weight:bold;white-space:nowrap}
+.bumpercards{display:flex;gap:8px;justify-content:center;align-items:flex-start}
+.bumper-slot{position:relative;flex:0 1 auto;min-width:0}
+#bumperpopup.interactive .bumper-slot{cursor:pointer}
+.bumper-slot .showcard{width:clamp(52px,min(9vw,15svh),84px);
+  transition:transform .15s ease,box-shadow .15s ease,filter .15s ease,
+    opacity .15s ease}
+.bumper-slot .showcard .cname{font-size:.76rem}
+.bumper-slot .showcard .cardhead{min-height:27px}
+.bumper-slot.taken .showcard{filter:grayscale(.4);opacity:.6}
+.bumper-slot.selected .showcard{border-color:#f2c93c;
+  transform:translateY(-7px);
+  box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 0 var(--glow-sm) var(--glow-sm-spread) rgba(242,201,60,.65),
+    0 14px 28px rgba(0,0,0,.5)}
+.bumper-taken{position:absolute;left:50%;bottom:20px;
+  transform:translateX(-50%) rotate(-6deg);max-width:118%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding:2px 9px;border-radius:999px;font-size:.68rem;font-weight:bold;
+  color:#fff;background:rgba(20,16,12,.78);
+  border:1px solid rgba(255,255,255,.55);text-shadow:0 1px 3px #000}
+.bumperfoot{display:flex;justify-content:center;margin-top:9px}
+.cardback.selected{border-color:#f2c93c;transform:translateY(-6px);
+  box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 0 var(--glow-sm) var(--glow-sm-spread) rgba(242,201,60,.62),
+    0 10px 22px rgba(0,0,0,.5)}
+#skillbox .optionlist .pillbtn.option-selected{
+  background:linear-gradient(180deg,#ffedb5,#e8c98a);color:#4a3510;
+  font-weight:bold;border:1px solid #c9a24d}
+@media (max-height:460px){
+  #center{bottom:40px}
+  #played[data-count="1"] .showcard{width:min(16.8svh,140px)}
+  #played[data-count="2"] .showcard{width:min(16.5svh,132px)}
+  #played[data-count="3"] .showcard{width:min(16svh,122px)}
+  #played[data-count="4"] .showcard{width:min(15svh,112px)}
+  #played[data-count="5"] .showcard{width:min(14svh,104px)}
+  #actionbanner{top:52px;font-size:.88rem;padding:6px 14px}
+  #bumperpopup{top:40px;padding:8px 10px 10px}
+  .bumperhead{margin-bottom:6px;font-size:.88rem}
+  .bumper-slot .showcard{width:clamp(48px,min(8.4vw,14svh),72px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .seat .tile,#me .tile,#actionbanner,#bumperpopup,
+  .bumper-slot .showcard{transition:none}
+}
+
+/* Full description text wraps; nothing truncates with an ellipsis. */
+#prompt,#sheet .skill,#setup .pickdetail .skill,#generaldetail .skill,
+#skillmodal .sub,#skillbox .optionlist .pillbtn,.settingdesc{
+  white-space:normal;overflow-wrap:break-word}
+#skillbox .optionlist .pillbtn{height:auto;line-height:1.4}
+
+/* v1.4.3: damage slash and jerk, card text, log pin, pause. */
+.damage-claw-svg{position:fixed;inset:0;width:100%;height:100%;
+  z-index:80;pointer-events:none;overflow:visible}
+.claw-stroke{stroke:none}
+.claw-main{fill:#8f1016;opacity:.94}
+.claw-dark{fill:#5d060b;opacity:.9}
+.claw-deep{fill:#73101a;opacity:.92}
+.claw-fleck{fill:#6d0810;opacity:.55}
+@keyframes tile-jerk{
+  0%{transform:translate(0,0)}
+  30%{transform:translate(-8px,8px) rotate(-1.2deg)}
+  55%{transform:translate(-5px,5px)}
+  100%{transform:translate(0,0)}}
+.tile.damage-jerk{animation-name:tile-jerk;
+  animation-timing-function:ease-out;animation-fill-mode:none}
+.card,.card *,.showcard,.showcard *,.cardback,.cardback *{
+  text-shadow:none !important}
+#played{text-shadow:none}
+#lognew{align-self:center}
+#takeoverbtn.takeover-on{background:linear-gradient(135deg,#e8b93c,#b8860b);
+  color:#241a05;font-weight:bold}
+body.paused #phase::after{content:" · Paused";color:var(--gold);
+  font-weight:bold}
+body.takeover #phase::after{content:" · AI Takeover";color:var(--gold);
+  font-weight:bold}
+body.paused.takeover #phase::after{content:" · Paused · AI Takeover";
+  color:var(--gold);font-weight:bold}
+
+/* Sowing Distrust public suit popup */
+#sowingpopup{position:fixed;left:50%;top:52px;z-index:46;
+  transform:translate(-50%,-10px);opacity:0;visibility:hidden;
+  pointer-events:none;max-width:94vw;padding:12px 16px;
+  border-radius:18px;transition:opacity .2s ease,transform .2s ease,
+    visibility .2s;text-align:center}
+#sowingpopup.open{opacity:1;visibility:visible;
+  transform:translate(-50%,0)}
+#sowingpopup.interactive{pointer-events:auto}
+.sowinghead{font-size:.95rem;margin-bottom:10px}
+.sowinghead span{color:var(--gold);font-weight:bold}
+.sowingsuits{display:flex;gap:10px;justify-content:center}
+.sowingsuit{display:flex;flex-direction:column;align-items:center;gap:2px;
+  width:76px;padding:10px 0 8px;border-radius:14px;cursor:default;
+  background:radial-gradient(ellipse at 50% 38%,#f8efdb,#efdfc0 62%,#e2cda2);
+  border:3px solid #8a6d3b;color:#171310;
+  box-shadow:0 8px 20px rgba(0,0,0,.42)}
+#sowingpopup.interactive .sowingsuit{cursor:pointer}
+.sowingsuit.redsuit{color:#b23a2e}
+.sowingsymbol{font-size:2.1rem;line-height:1}
+.sowinglabel{font-size:.8rem;font-weight:bold}
+.sowingsuit.chosen{border-color:#f2c93c;
+  box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 0 var(--glow-sm) var(--glow-sm-spread) rgba(242,201,60,.65),
+    0 14px 28px rgba(0,0,0,.5);transform:translateY(-4px)}
+.sowingfoot{display:flex;justify-content:center;margin-top:10px}
+@media (max-height:460px){
+  #sowingpopup{top:42px;padding:8px 12px}
+  .sowingsuit{width:62px;padding:6px 0}
+  .sowingsymbol{font-size:1.6rem}
+}
+
+/* End-of-game stat report. Sans-serif throughout, one row per
+   player, scrollable both ways so 8-player fits a landscape phone. */
+#gameover .overbox{width:min(940px,97vw);max-width:940px;
+  max-height:96svh;overflow-y:auto;padding:16px 18px}
+#gameover .overbox h2{margin-bottom:6px}
+#gameover .overbox p{margin-bottom:12px}
+.statwrap{overflow:auto;max-height:62svh;border-radius:14px;
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(12,14,13,.38);-webkit-overflow-scrolling:touch}
+.stattable{border-collapse:collapse;width:100%;min-width:680px;
+  font-size:clamp(.74rem,1.7vw,.92rem);line-height:1.3}
+.stattable th,.stattable td{padding:7px 9px;text-align:center;
+  white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.14)}
+.stattable thead th{position:sticky;top:0;z-index:1;
+  background:rgba(24,20,16,.92);color:var(--gold);font-weight:bold;
+  white-space:normal;vertical-align:bottom}
+.stattable tbody tr:last-child td{border-bottom:0}
+.stattable td.statname,.stattable th:first-child{text-align:left}
+.stattable td.statname{font-weight:bold}
+.stattable tr.humanrow td{background:rgba(232,201,138,.24);
+  box-shadow:inset 0 1px 0 rgba(232,201,138,.65),
+    inset 0 -1px 0 rgba(232,201,138,.65)}
+.youtag{display:inline-block;margin-left:5px;padding:0 7px;
+  border-radius:999px;background:linear-gradient(180deg,#ffedb5,#e8c98a);
+  color:#4a3510;font-size:.72em;font-weight:bold;vertical-align:1px}
+.overactions{display:flex;gap:10px;margin-top:14px}
+.overactions .pillbtn{flex:1 1 0;width:auto;margin-bottom:0}
+@media (max-height:460px){
+  #gameover .overbox{padding:10px 14px}
+  #gameover .overbox p{margin-bottom:8px}
+  .statwrap{max-height:58svh}
+  .stattable th,.stattable td{padding:5px 7px}
+  .overactions{margin-top:10px}
+}
+
+/* Cross-game Stats screen. Glass panels, streaks, recent form,
+   trend, role cards, highlights, records, and the general table.
+   One scroll column so landscape phones keep every section. */
+#statsview{display:none;position:fixed;inset:0;z-index:96;
+  background:rgba(8,10,9,.55);align-items:center;justify-content:center;
+  padding:12px}
+#statsview.open{display:flex}
+#statsview .statsbox{width:min(920px,97vw)}
+#statsbody{overflow-y:auto;padding-right:4px;scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch}
+.statstabs{margin:0 auto 12px;width:fit-content;max-width:100%}
+.statsempty{text-align:center;padding:34px 18px 40px}
+.statsempty h3{margin:0 0 8px;font-size:1.25rem;color:var(--gold)}
+.statsempty p{margin:0 auto;max-width:430px;line-height:1.55;
+  color:var(--muted)}
+.statcards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.statcard{border:1px solid rgba(255,255,255,.24);border-radius:15px;
+  padding:10px 12px;text-align:center;
+  background:linear-gradient(135deg,rgba(255,255,255,.13),
+    rgba(255,255,255,.04))}
+.statcard span{display:block;font-size:.76rem;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.statcard b{font-size:1.08rem;color:#fff}
+.statssection{margin-top:16px}
+.statssection h3{margin:0 0 9px;font-size:1rem;color:var(--gold)}
+.formdots{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.formdot{width:32px;height:32px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-weight:bold;
+  font-size:.88rem;border:2px solid rgba(255,255,255,.5);
+  color:#fff;text-shadow:0 1px 3px #000}
+.formdot.win{background:radial-gradient(circle at 35% 30%,#4caf50,#1e6b24)}
+.formdot.loss{background:radial-gradient(circle at 35% 30%,#8a8a8a,#4a4a4a)}
+.formdot.monarch{border-color:var(--role-monarch)}
+.formdot.minister{border-color:var(--role-minister)}
+.formdot.rebel{border-color:var(--role-rebel)}
+.formdot.turncoat{border-color:var(--role-turncoat)}
+.trendchart{width:100%;height:86px;display:block;border-radius:14px;
+  border:1px solid rgba(255,255,255,.2);
+  background:rgba(12,14,13,.38)}
+.trendmid{stroke:rgba(255,255,255,.28);stroke-width:1;
+  stroke-dasharray:5 5}
+.trendline{fill:none;stroke:#e8c98a;stroke-width:3;
+  stroke-linejoin:round;stroke-linecap:round}
+.trenddot{fill:#f2c93c;stroke:#4a3510;stroke-width:1.5}
+.statsnote{color:var(--muted);font-size:.86rem;margin-top:7px}
+.rolecards{grid-template-columns:repeat(4,1fr)}
+.rolecard span{text-transform:none;letter-spacing:0}
+.highlightcards{grid-template-columns:repeat(2,1fr);margin-bottom:9px}
+.records{border:1px solid rgba(255,255,255,.2);border-radius:15px;
+  padding:6px 14px;background:rgba(12,14,13,.32)}
+.recordrow{display:flex;align-items:baseline;gap:12px;padding:7px 0;
+  border-bottom:1px solid rgba(255,255,255,.13)}
+.recordrow:last-child{border-bottom:0}
+.recordrow span:first-child{flex:1 1 auto;color:var(--muted)}
+.recordrow b{color:var(--gold);font-size:1.05rem;white-space:nowrap}
+.recordrow span:last-child{white-space:nowrap}
+.generalwrap{max-height:none}
+.stattable td.rolescell{white-space:normal;text-align:left;min-width:130px}
+.statsfoot{display:flex;align-items:center;justify-content:flex-end;
+  gap:9px;margin-top:16px}
+.statsreset{background:none;border:0;color:var(--muted);
+  font-size:.85rem;text-decoration:underline;padding:8px}
+.statsfoot .pillbtn{min-height:38px;padding:6px 20px}
+@media (max-width:720px){
+  .statcards{grid-template-columns:repeat(2,1fr)}
+  .rolecards{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-height:460px){
+  .statcard{padding:7px 9px}
+  .statcard b{font-size:.98rem}
+  .formdot{width:27px;height:27px}
+  .trendchart{height:64px}
+  .statssection{margin-top:11px}
+}
+
+/* Score breakdown on the game over screen and the per-mode
+   points line chart in Stats. */
+.scorebox{border:1px solid rgba(255,255,255,.22);border-radius:14px;
+  background:rgba(12,14,13,.38);padding:10px 14px;margin-bottom:12px;
+  text-align:left}
+.scorebox h3{margin:0 0 6px;font-size:1rem;color:var(--gold)}
+.scorerow{display:flex;justify-content:space-between;gap:14px;
+  padding:4px 0;border-bottom:1px solid rgba(255,255,255,.1);
+  font-size:.92rem}
+.scorerow:last-child{border-bottom:0}
+.scorerow b{white-space:nowrap}
+.scorerow b.pos{color:#b7e4a8}
+.scorerow b.neg{color:#f0a49a}
+.scorecount{color:var(--muted)}
+.scoretotal{font-weight:bold}
+.scoretotal b{color:var(--gold)}
+.scorecharthead{display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.scorelegend{display:flex;gap:16px;font-size:.88rem}
+.legenditem{display:inline-flex;align-items:center;gap:7px}
+.legendline{display:inline-block;width:26px;height:4px;border-radius:2px}
+.legendline.mode5{background:#e8c98a}
+.legendline.mode8{background:#4fd1c5}
+.scorecharttoggle{margin:0}
+.scorechart{width:100%;height:150px;display:block;border-radius:14px;
+  border:1px solid rgba(255,255,255,.2);
+  background:rgba(12,14,13,.38)}
+.scorezero{stroke:rgba(255,255,255,.35);stroke-width:1;
+  stroke-dasharray:5 5}
+.scoreline{fill:none;stroke-width:3;stroke-linejoin:round;
+  stroke-linecap:round}
+.scoreline.mode5{stroke:#e8c98a}
+.scoreline.mode8{stroke:#4fd1c5}
+.scoredot.mode5{fill:#e8c98a;stroke:#4a3510;stroke-width:1}
+.scoredot.mode8{fill:#4fd1c5;stroke:#07332f;stroke-width:1}
+.scoreaxis{fill:rgba(255,255,255,.65);font-size:11px}
+@media (max-height:460px){
+  .scorechart{height:118px}
+  .scorerow{padding:3px 0;font-size:.86rem}
+}
+
+/* Adaptive landscape layout for touch devices and short windows.
+   No device dimensions are baked in: every size below is a
+   continuous function of viewport height or width, bounded by a
+   legibility or tap-target floor and a desktop-size cap. The
+   same rules therefore cover small phones, large phones, wide
+   foldables, and landscape tablets, scaling smoothly through
+   the old 500px boundary instead of switching at a cliff.
+   Sizing uses svh, the small-viewport height, which stays fixed
+   while Safari or Chrome toolbars show and hide, so controls do
+   not resize or jump mid-game; only the flexible table band
+   absorbs the chrome change. Fine-pointer desktop windows of
+   normal height never match and keep the desktop layout. */
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  :root{
+    --dock:min(31svh,238px);
+    --dock-ref:min(35svh,262px);
+    --pile-w:clamp(24px,6.8svh,38px);
+    --human-tile-raw:calc((var(--dock-ref) - clamp(48px,12.2svh,72px)) * 5 / 6);
+    --tap:clamp(32px,8.7svh,40px);
+    --safe-t:env(safe-area-inset-top);--safe-r:env(safe-area-inset-right);
+    --safe-b:env(safe-area-inset-bottom);--safe-l:env(safe-area-inset-left);
+  }
+  #headmenu button{min-height:44px}
+  #table{margin:0 clamp(4px,1.2svh,6px)}
+
+  /* Opponent tiles sized by height and width, capped at the
+     desktop tile size so tablets converge on the desktop look. */
+  .nameplate{border-radius:8px}
+  .handfan{width:clamp(27px,7svh,38px);height:clamp(24px,6.2svh,34px);
+    left:-5px;bottom:-5px}
+  .handfan .fan-card{width:clamp(12px,3.2svh,17px);
+    height:clamp(17px,4.5svh,24px);left:clamp(7px,1.9svh,10px)}
+  .handfan .fan-count{font-size:clamp(11px,1.9svh,14.7px)}
+  .deadtag{font-size:clamp(10px,1.7svh,12.8px);padding:2px 8px}
+
+  /* Centre resolving row clears the human-size top tiles at
+     every height; cards shrink a step to fund them. Piles sit
+     inside the middle-row neighbours, clear of the prompt. */
+  #center{bottom:clamp(31px,8.2svh,42px);gap:clamp(9px,2.6svh,16px)}
+  body.mode8 #center{bottom:clamp(31px,8.2svh,42px)}
+  .pile{font-size:clamp(9px,1.5svh,11.5px)}
+  .pile .box{font-size:clamp(12.5px,2.1svh,16px)}
+  .pile .box.discard{font-size:clamp(7.5px,1.3svh,10px);padding:2px}
+  #played{gap:clamp(9px,2.4svh,14px)}
+  #played[data-count="4"]{gap:clamp(7px,1.9svh,11px)}
+  #played[data-count="5"]{gap:clamp(6px,1.6svh,9px)}
+  #played[data-count="1"] .showcard{width:min(16.8svh,140px)}
+  #played[data-count="2"] .showcard{width:min(16.5svh,132px)}
+  #played[data-count="3"] .showcard{width:min(16svh,122px)}
+  #played[data-count="4"] .showcard{width:min(15svh,112px)}
+  #played[data-count="5"] .showcard{width:min(14svh,104px)}
+  .showcard{padding:clamp(4px,1.1svh,7px) clamp(5px,1.3svh,8px);
+    gap:1px;border-radius:clamp(9px,2.2svh,12px)}
+  .showcard .cardhead{min-height:clamp(23px,5.8svh,34px)}
+  .showcard .cname{font-size:clamp(10.5px,1.85svh,15.2px);padding-top:0}
+  .showcard .ctype,.showcard .crange{font-size:clamp(8.5px,1.35svh,10.2px)}
+  .playedby{font-size:clamp(9px,1.5svh,11.2px);padding:0 6px}
+  #actionbanner{top:calc(var(--safe-t) + 36px);
+    max-width:calc(100vw - var(--safe-l) - var(--safe-r) - 16px);
+    font-size:clamp(12.5px,2.1svh,15.4px);
+    padding:clamp(5px,1.4svh,8px) clamp(13px,3.2svh,18px)}
+
+  /* Prompt bar compact on phones, desktop-sized on tablets,
+     always above the dock and clear of the tiles. */
+  #promptbar{bottom:3px;
+    max-width:min(48vw,680px);
+    gap:clamp(4px,1.2svh,6px);
+    min-height:var(--prompt-h);
+    padding:1px 3px 1px clamp(9px,2.3svh,12px);
+    border-radius:clamp(14px,3.8svh,18px)}
+  #prompt{font-size:clamp(9px,1.45svh,11.5px);line-height:1.12}
+  #promptbtns{gap:clamp(4px,1.2svh,6px)}
+  .pillbtn{min-height:var(--tap);
+    padding:4px clamp(11px,2.8svh,15px);
+    font-size:clamp(12.5px,2.1svh,15px)}
+  #promptbar .pillbtn{height:calc(var(--prompt-h) - 4px);
+    min-height:calc(var(--prompt-h) - 4px);
+    padding:0 clamp(9px,2.3svh,12px);
+    font-size:clamp(9.5px,1.5svh,12px);line-height:1.1}
+
+  /* Human dock: tile, hand cards, and actions share the height. */
+  #dock{gap:clamp(7px,2svh,12px);
+    margin:0 clamp(6px,1.8svh,10px);
+    padding:clamp(6px,1.8svh,10px) clamp(6px,1.8svh,10px)
+      calc(clamp(6px,1.8svh,10px) + var(--safe-b));
+    border-radius:clamp(18px,4.6svh,24px) clamp(18px,4.6svh,24px) 0 0}
+  #me{flex-basis:calc(var(--human-tile-w) + 8px)}
+  #hand{gap:clamp(5px,1.5svh,8px);
+    padding:clamp(10px,2.8svh,16px) 1px 2px}
+  .card{height:100%;aspect-ratio:5/7;
+    padding:clamp(4px,1.2svh,7px) clamp(5px,1.4svh,8px);gap:1px;
+    border-radius:clamp(9px,2.2svh,12px)}
+  .card.selected{transform:translateY(clamp(-14px,-2.4svh,-8px))}
+  .cardhead{min-height:clamp(23px,6svh,36px);gap:clamp(4px,1.2svh,7px)}
+  .card .suitrank .suit{font-size:clamp(11.5px,2svh,16px)}
+  .card .suitrank .rank{font-size:clamp(11px,1.9svh,14.7px)}
+  .card .cname{font-size:clamp(11px,1.9svh,15.7px);
+    line-height:1.05;padding-top:0}
+  .card .ctype,.card .crange{font-size:clamp(8.5px,1.35svh,10.6px)}
+  .card .equippedtag{top:clamp(24px,6.2svh,34px);
+    font-size:clamp(7.5px,1.2svh,9.3px);padding:0 5px}
+  #actions{flex-basis:clamp(76px,19svh,104px);
+    gap:clamp(5px,1.5svh,8px)}
+  #skillbtns{gap:clamp(5px,1.5svh,8px)}
+  #actions .pillbtn{min-height:var(--tap);padding:4px 5px}
+  #skillbtns .skillbtn{font-size:clamp(10.5px,1.9svh,14.5px);
+    font-size:clamp(10.5px,13cqw,14.5px)}
+  :root{--endbtn-right:calc(var(--seat-w) + 22px)}
+  #endbtn{right:var(--endbtn-right);
+    bottom:calc(100% + 3px);height:var(--prompt-h);
+    min-height:var(--prompt-h);
+    padding:0 clamp(12px,3.2svh,15px);
+    font-size:clamp(10.5px,1.7svh,13px)}
+
+  /* Home screen fits one landscape screen at any phone height
+     and grows to the desktop composition on tablets. */
+  .screen{padding:calc(var(--safe-t) + clamp(6px,1.8svh,14px))
+    calc(var(--safe-r) + clamp(12px,3.2svh,18px))
+    calc(var(--safe-b) + clamp(6px,1.8svh,14px))
+    calc(var(--safe-l) + clamp(12px,3.2svh,18px))}
+  .screen h1{font-size:clamp(26px,8.5svh,54px)}
+  #startscreen .tagline{font-size:clamp(11px,2.2svh,20px);margin-top:2px}
+  .modewrap{gap:clamp(14px,4svh,22px)}
+  #startscreen .modecard{width:min(300px,41vw);
+    height:min(196px,47svh);
+    padding:clamp(10px,2.8svh,20px) clamp(14px,3.6svh,22px);gap:2px}
+  #startscreen .modecard .big{font-size:clamp(19px,5.6svh,30px)}
+  #startscreen .modecard .modeline{font-size:clamp(12px,2.2svh,16.8px)}
+  #startscreen .modecard .roles{gap:clamp(5px,1.4svh,7px);
+    margin-top:clamp(9px,2.6svh,14px)}
+  .rolechip{font-size:clamp(11px,1.9svh,12.5px);
+    padding:2px clamp(8px,2.2svh,10px)}
+  .screenfoot{gap:clamp(10px,2.8svh,12px)}
+  .screenfoot .pillbtn{min-height:clamp(37px,9.5svh,44px);
+    padding:6px clamp(22px,5.6svh,28px);
+    font-size:clamp(14px,2.4svh,16.3px)}
+  #startscreen .watermark{font-size:clamp(9px,1.55svh,10.9px);
+    line-height:1.35}
+
+  /* Setup panel, v1.24.0: about 70 percent of the screen
+     (94vw by 78svh), covering the unused dock, top edge below
+     the 44px corner buttons so they stay tappable above it.
+     Bigger 25svh tiles and a roomier detail pane; the panel
+     scrolls as one with Confirm last in the flow. */
+  #setup{position:fixed;z-index:35;left:50%;
+    top:calc(var(--safe-t) + 60px);
+    transform:translateX(-50%);
+    width:min(980px,94vw,
+      calc(100vw - var(--safe-l) - var(--safe-r) - 16px));
+    height:min(78svh,calc(100svh - var(--safe-t) - var(--safe-b) - 72px));
+    padding:clamp(11px,3svh,18px) clamp(14px,3.8svh,22px)
+      clamp(14px,3.6svh,22px);
+    border-radius:clamp(18px,4.6svh,24px)}
+  #setup .step{font-size:clamp(10px,1.7svh,12.2px)}
+  #setup h2{font-size:clamp(18px,4.6svh,23px);margin:2px 0 4px}
+  #setup .monarchline{margin:0 0 6px;
+    font-size:clamp(13px,2.2svh,16px)}
+  #setup .bigrole{margin:clamp(24px,7svh,56px) 0}
+  #setup .bigrole .rolechip{font-size:clamp(16px,4.2svh,21px);
+    padding:4px clamp(18px,4.6svh,22px)}
+  #setup .pickwrap{gap:clamp(12px,3.2svh,18px)}
+  #setup .choices{display:grid;grid-template-columns:repeat(3,auto);
+    justify-content:center;gap:clamp(8px,2.2svh,12px);margin:2px 0}
+  #setup .gpick{width:clamp(80px,25svh,150px)}
+  #setup .monarchshow{margin:4px 0 6px}
+  #setup .monarchshow .gpick{width:clamp(96px,30svh,180px)}
+  #setup .pickdetail{min-width:clamp(170px,44svh,230px);
+    padding:clamp(11px,3svh,16px) clamp(13px,3.4svh,18px)}
+  #setup .pickdetail h3{font-size:clamp(16px,4.2svh,20px)}
+  #setup .pickdetail .sub{font-size:clamp(12px,2.1svh,16px);
+    margin-bottom:5px}
+  #setup .pickdetail .skill{font-size:clamp(13px,2.35svh,16px);
+    line-height:1.45;margin:7px 0}
+  #setup .confirmrow{margin-top:clamp(12px,3.2svh,18px);padding:2px 0 2px}
+  #setup .confirmrow .pillbtn{min-height:44px;
+    padding:8px clamp(34px,8svh,44px)}
+
+  /* Popups and panels fit or scroll with controls reachable.
+     Fixed overlays pad by every safe-area inset, so notches,
+     punch-hole cameras, and gesture bars never cover controls
+     in either landscape direction. */
+  #skillmodal,#sheet,#menupopup,#gameover,#rulesview,#settingsview,
+  #statsview{padding:calc(var(--safe-t) + 8px)
+    calc(var(--safe-r) + 8px) calc(var(--safe-b) + 8px)
+    calc(var(--safe-l) + 8px)}
+  #skillmodal .box{max-width:calc(100vw - var(--safe-l) - var(--safe-r) - 16px);
+    max-height:calc(100svh - var(--safe-t) - var(--safe-b) - 16px);
+    padding:clamp(11px,3svh,18px) clamp(13px,3.6svh,20px);
+    border-radius:clamp(17px,4.4svh,22px)}
+  #skillmodal h2{font-size:clamp(16px,4.2svh,20px)}
+  #skillmodal .sub{font-size:clamp(13px,2.2svh,16px);margin-bottom:8px}
+  #skillmodal .btnrow{margin-top:clamp(10px,2.8svh,14px);gap:8px}
+  #skillmodal .btnrow .pillbtn{min-width:clamp(84px,22svh,96px);
+    min-height:clamp(36px,9.2svh,40px)}
+  #skillbox .optionlist{gap:clamp(7px,2svh,9px);margin-top:9px}
+  #skillbox .optionlist .pillbtn{min-height:clamp(36px,9.2svh,42px);
+    padding:6px clamp(13px,3.4svh,16px)}
+  .pickcards{gap:clamp(7px,2svh,10px);margin:7px 0}
+  .pickcard{width:clamp(50px,15svh,100px)}
+  .pickcard .cname{font-size:clamp(10.5px,1.8svh,13px)}
+  .pickcard .cardhead{min-height:clamp(22px,5.6svh,28px)}
+  .cardback{width:clamp(44px,11.5svh,60px);
+    font-size:clamp(16px,4.2svh,21.6px)}
+  .tc-card{width:clamp(48px,13.5svh,92px)}
+  .tc-zone{padding:clamp(7px,2svh,10px) clamp(9px,2.6svh,12px)}
+  .tc-zone h3{font-size:clamp(11px,1.9svh,13px);margin-bottom:6px}
+  .tc-top{margin-bottom:clamp(8px,2.2svh,12px)}
+  .tc-bottom{gap:clamp(8px,2.2svh,12px)}
+  .tc-cards{gap:clamp(6px,1.8svh,9px);
+    min-height:clamp(36px,9.2svh,44px)}
+  .sgrow{gap:clamp(6px,1.8svh,8px);margin:6px 0}
+  .sglabel{flex-basis:clamp(58px,15svh,86px);
+    font-size:clamp(11px,1.9svh,13.6px)}
+  .sgslot{width:min(clamp(56px,14.5svh,94px),11.5vw)}
+  .sgcard .cname{font-size:clamp(10.5px,1.8svh,13px)}
+  .panelbox{width:min(860px,calc(100vw - var(--safe-l) - var(--safe-r) - 16px));
+    max-height:calc(100svh - var(--safe-t) - var(--safe-b) - 16px);
+    padding:clamp(10px,2.8svh,16px) clamp(13px,3.6svh,20px);
+    border-radius:clamp(17px,4.4svh,22px)}
+  .panelhead{margin-bottom:clamp(7px,2svh,10px)}
+  .panelhead h2{font-size:clamp(16px,4.2svh,20.8px)}
+  .panelhead .pillbtn{min-height:var(--tap);
+    padding:4px clamp(15px,4svh,18px)}
+  #rulesbody{font-size:clamp(13px,2.2svh,15.7px);line-height:1.45}
+  #rulesbody h2{font-size:clamp(16px,4.2svh,19.5px);margin:14px 0 6px}
+  #rulesbody h3{font-size:clamp(14.5px,3.8svh,16.8px)}
+  .settinglabel{font-size:clamp(14px,2.4svh,16.3px)}
+  .settingdesc{font-size:clamp(12px,2.05svh,14px)}
+  .segment{min-height:clamp(32px,8.7svh,38px);
+    padding:5px clamp(8px,2.2svh,10px);
+    font-size:clamp(12.5px,2.1svh,14.4px)}
+  .menubox{padding:clamp(13px,3.6svh,20px) clamp(16px,4.4svh,22px);
+    border-radius:clamp(17px,4.4svh,20px);
+    max-height:calc(100svh - var(--safe-t) - var(--safe-b) - 16px);
+    overflow-y:auto}
+  .menubox h2{margin-bottom:clamp(10px,2.8svh,14px);
+    font-size:clamp(17px,4.4svh,24px)}
+  .menubox .pillbtn{min-height:clamp(37px,9.5svh,42px);
+    margin-bottom:clamp(7px,2svh,9px)}
+  #sheet .box{max-height:calc(100svh - var(--safe-t) - var(--safe-b) - 16px);
+    padding:clamp(12px,3.2svh,18px) clamp(14px,3.8svh,18px);
+    border-radius:clamp(17px,4.4svh,20px)}
+  #sheet h2{font-size:clamp(16px,4.2svh,24px)}
+  #sheet .skill{font-size:clamp(13px,2.25svh,16px);
+    line-height:1.42;margin:7px 0}
+  #sheet .carddetail img{width:min(clamp(150px,40svh,240px),52%)}
+  #logdrawer{width:min(340px,74vw);
+    padding:calc(var(--safe-t) + 11px) calc(var(--safe-r) + 11px)
+      calc(var(--safe-b) + 11px) 11px;gap:6px}
+  #logdrawer h2{font-size:clamp(15px,3.8svh,16.8px)}
+  #log{font-size:clamp(13px,2.2svh,14.7px);line-height:1.4}
+  #rolepopup{min-width:clamp(112px,29svh,132px);padding:5px}
+  #rolepopup button{min-height:var(--tap);
+    padding:6px clamp(10px,2.8svh,11px);
+    font-size:clamp(13px,2.25svh,14.7px)}
+  #bumperpopup{top:50%;
+    max-width:calc(100vw - var(--safe-l) - var(--safe-r) - 16px);
+    padding:clamp(7px,2svh,10px) clamp(9px,2.6svh,14px)
+      clamp(9px,2.6svh,12px)}
+  .bumperhead{font-size:clamp(12.5px,2.1svh,15.2px);margin-bottom:5px}
+  .bumpercards{gap:clamp(6px,1.8svh,8px)}
+  .bumper-slot .showcard{width:clamp(44px,13.5svh,84px)}
+  .bumper-slot .showcard .cname{font-size:clamp(9.5px,1.6svh,12.2px)}
+  .bumper-slot .showcard .cardhead{min-height:clamp(21px,5.4svh,27px)}
+  .bumper-taken{font-size:clamp(9px,1.5svh,10.9px);
+    bottom:clamp(15px,4svh,20px)}
+  .bumperfoot{margin-top:clamp(7px,2svh,9px)}
+  #sowingpopup{top:50%;
+    max-width:calc(100vw - var(--safe-l) - var(--safe-r) - 16px);
+    padding:clamp(8px,2.2svh,12px) clamp(11px,3svh,16px)}
+  .sowinghead{font-size:clamp(13px,2.2svh,15.2px);margin-bottom:7px}
+  .sowingsuits{gap:clamp(8px,2.2svh,10px)}
+  .sowingsuit{width:clamp(57px,15svh,76px);
+    padding:clamp(6px,1.8svh,10px) 0 clamp(5px,1.5svh,8px);
+    border-radius:clamp(11px,3svh,14px)}
+  .sowingsymbol{font-size:clamp(24px,6.4svh,33.6px)}
+  .sowinglabel{font-size:clamp(10.5px,1.8svh,12.8px)}
+  .sowingfoot{margin-top:clamp(8px,2.2svh,10px)}
+
+  /* Stats and game over scroll inside the viewport height. */
+  .statstabs{margin-bottom:clamp(9px,2.4svh,12px)}
+  .statcards{gap:clamp(7px,2svh,9px)}
+  .statcard{padding:clamp(7px,2svh,10px) clamp(8px,2.2svh,12px);
+    border-radius:clamp(12px,3.2svh,15px)}
+  .statcard span{font-size:clamp(10px,1.7svh,12.2px)}
+  .statcard b{font-size:clamp(14.5px,3.8svh,17.3px)}
+  .statssection{margin-top:clamp(11px,3svh,16px)}
+  .statssection h3{font-size:clamp(14px,2.4svh,16px);margin-bottom:7px}
+  .formdot{width:clamp(26px,6.8svh,32px);
+    height:clamp(26px,6.8svh,32px);
+    font-size:clamp(12px,2.05svh,14px)}
+  .trendchart{height:clamp(58px,15svh,86px)}
+  .scorechart{height:clamp(104px,27svh,150px)}
+  .recordrow{padding:clamp(5px,1.4svh,7px) 0;
+    font-size:clamp(13px,2.25svh,16px)}
+  #gameover .overbox{width:min(940px,calc(100vw - var(--safe-l) - var(--safe-r) - 16px));
+    max-height:calc(100svh - var(--safe-t) - var(--safe-b) - 16px);
+    padding:clamp(10px,2.8svh,16px) clamp(13px,3.6svh,18px)}
+  #gameover .overbox h2{font-size:clamp(17px,4.4svh,24px)}
+  #gameover .overbox p{font-size:clamp(13.5px,2.3svh,16px);
+    margin-bottom:clamp(8px,2.2svh,12px)}
+  .scorebox{padding:clamp(8px,2.2svh,10px) clamp(11px,3svh,14px);
+    margin-bottom:clamp(9px,2.4svh,12px)}
+  .scorerow{font-size:clamp(12.5px,2.1svh,14.7px);padding:3px 0}
+  .statwrap{max-height:calc(100svh - clamp(210px,54svh,330px))}
+  .stattable{font-size:clamp(11.5px,1.9svh,14.7px);
+    min-width:min(600px,calc(100vw - var(--safe-l) - var(--safe-r) - 42px))}
+  .stattable th,.stattable td{padding:clamp(5px,1.4svh,7px)
+    clamp(7px,2svh,9px)}
+  .overactions{margin-top:clamp(10px,2.8svh,14px);
+    gap:clamp(8px,2.2svh,10px)}
+  .overactions .pillbtn{min-height:clamp(37px,9.5svh,42px)}
+}
+
+
+/* v1.11: a card is one grouped, proportionally scaling unit.
+   The card element is the container; every internal measure is in
+   cqw (percent of card width), so suit, rank, name, art, type,
+   and range shrink and grow with the card like a grouped object.
+   This block intentionally wins over every earlier fixed-size
+   card rule, at hand, centre, popup, and flying-clone sizes.
+   CAUTION (v1.11.1 regression): cqw on the container element
+   itself resolves against the nearest ANCESTOR container, or
+   the small viewport when there is none, never against the
+   card. Padding, gap, border, and radius on the card box must
+   therefore use bounded svh clamps, not cqw. Only descendants
+   may use cqw. */
+.card,.showcard,.pickcard,.tc-card,.sgcard,.cardback{
+  container-type:inline-size}
+.card,.showcard,.pickcard,.tc-card,.sgcard{
+  padding:clamp(3px,1.1svh,8px) clamp(4px,1.3svh,9px)
+    clamp(3px,1svh,7px);
+  gap:clamp(1px,.4svh,3px);
+  border-width:var(--edge);border-radius:clamp(6px,2svh,12px)}
+.card .cardhead,.showcard .cardhead,.pickcard .cardhead,
+.tc-card .cardhead,.sgcard .cardhead,
+.bumper-slot .showcard .cardhead{
+  min-height:31cqw;gap:6cqw;align-items:flex-start}
+.card .suitrank,.showcard .suitrank{line-height:.95}
+.card .suitrank .suit,.showcard .suitrank .suit{font-size:15cqw}
+.card .suitrank .rank,.showcard .suitrank .rank{font-size:14cqw}
+.card .cname,.showcard .cname,.pickcard .cname,.tc-card .cname,
+.sgcard .cname,.bumper-slot .showcard .cname{
+  font-size:14.5cqw;line-height:1.06;padding-top:.5cqw;
+  overflow-wrap:break-word;hyphens:auto;min-width:0}
+.card .art,.showcard .art{margin:0 -2cqw}
+.card .cardfoot,.showcard .cardfoot{gap:4cqw;min-height:11cqw;
+  align-items:flex-end}
+.card .ctype,.card .crange,.showcard .ctype,.showcard .crange,
+.bumper-slot .showcard .ctype,.bumper-slot .showcard .crange{
+  font-size:9.5cqw;letter-spacing:.05em;white-space:nowrap}
+.card .equippedtag{top:34cqw;right:4cqw;font-size:8cqw;
+  padding:.5cqw 6cqw}
+.cardback{font-size:clamp(14px,4.5svh,30px);
+  padding:clamp(3px,1svh,6px);border-radius:clamp(6px,2svh,12px);
+  border-width:2px}
+/* Deck and discard faces scale with their pile box too. */
+.pile .box{container-type:inline-size}
+.pile .box.discard{font-size:clamp(7.5px,1.4svh,10.5px);
+  line-height:1.15;padding:clamp(2px,.8svh,5px);
+  overflow-wrap:break-word}
+
+/* Role marking dropdown: pale white liquid glass so every role
+   colour, Turncoat included, reads on the dark table.
+   Unknown goes black on the pale ground. */
+#rolepopup{
+  background:linear-gradient(135deg,rgba(255,255,255,.94),
+    rgba(255,255,255,.80) 55%,rgba(255,255,255,.88));
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 14px 34px rgba(0,0,0,.45),
+    inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.08)}
+#rolepopup .unknown{color:#000}
+#rolepopup button:hover{background:rgba(20,30,40,.09)}
+
+/* Hand stacking: spacing is computed in app.js (layoutHand).
+   Right card paints over left. layoutHand stamps each card
+   with its dealt z-index; selection only elevates the card
+   and must never override that inline order. */
+#hand{gap:0}
+#hand .card{position:relative}
+
+/* Stargazing: popup sized to its content, rows fill its width,
+   labels centred on their row, drag lift and slot highlight. */
+#skillbox.sgbox{width:fit-content;max-width:97vw}
+.sgrow{display:grid;grid-template-columns:auto repeat(5,auto);
+  align-items:center;justify-content:center;
+  gap:clamp(6px,1.6svh,10px);margin:8px 0}
+.sglabel{flex:none;text-align:right;align-self:center}
+.sgslot{width:min(clamp(56px,16.5svh,104px),
+  calc((94vw - 118px) / 5))}
+.sgcard{touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none}
+.sgcard.drag-source{opacity:.32}
+.sg-drag-clone{position:fixed;z-index:200;pointer-events:none;
+  margin:0;transform:rotate(-2deg) scale(1.05);
+  box-shadow:0 22px 44px rgba(0,0,0,.6)}
+.sgslot.dragover{border-color:#f2c93c;background:rgba(242,201,60,.22);
+  box-shadow:0 0 0 var(--ring-sm) rgba(242,201,60,.65)}
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  /* Player panel is 35 percent of screen height on touch
+     landscape, flush to the bottom edge. */
+  .sglabel{flex-basis:auto}
+  .sgslot{width:min(clamp(54px,16.5svh,104px),
+    calc((96vw - 104px) / 5))}
+  .sgrow{gap:clamp(5px,1.4svh,8px);margin:6px 0}
+}
+
+/* v1.17.2: resolution popups sit at screen centre, clear of
+   the top-row generals. Bumper Harvest and Sowing Distrust
+   were top-anchored; every other resolution and choice popup
+   (skill modal with Stargazing, take-card, choose-option,
+   inspection sheet, Menu, Game Rules, Settings, Stats, game
+   over) already centres via inset:0 flex. The role dropdown
+   stays anchored to its tile and the log stays a drawer.
+   The action banner keeps its top slot and higher z-index,
+   so it never hides behind a centred popup. */
+#bumperpopup,#sowingpopup{
+  left:50%;top:50%;
+  max-height:calc(100svh - var(--safe-t,0px) - var(--safe-b,0px) - 16px);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  transform:translate(-50%,calc(-50% + 10px))}
+#bumperpopup.open,#sowingpopup.open{
+  transform:translate(-50%,-50%)}
+@media (prefers-reduced-motion:reduce){
+  #sowingpopup{transition:none}}
+
+/* v1.18: role badges and table geometry rebuild. The role
+   plate becomes a circular badge over the tile top-right
+   corner; the name box rotates 90 degrees counterclockwise
+   into a column left of the tile, top-aligned, reading
+   bottom to top; kingdom banner text rotates 180 degrees
+   from before so its letters face the same way as the names.
+   Tiles rise by the two freed plate heights. The player
+   panel shrinks from 35 to 31 percent of screen height
+   (tile size is keyed to --dock-ref, the old panel, so the
+   human tile does not shrink and stays equal to opponents,
+   centred vertically in the panel). Hand labels are gone and
+   hand cards fill the panel height. Centre cards grow into
+   the freed middle and clear the top tiles. */
+.seat{width:var(--seat-w);display:flex;align-items:flex-start;gap:3px}
+.tilewrap{position:relative;flex:0 0 var(--tile-w);
+  width:var(--tile-w);aspect-ratio:5/6}
+.tilewrap .tile{width:100%;height:100%}
+.tilewrap .emptytile{width:100%;height:100%}
+.nameplate{flex:0 0 var(--name-col);width:var(--name-col);
+  height:calc(var(--tile-w) * 6 / 5);margin:0;
+  padding:4px 0;border-radius:8px;
+  writing-mode:vertical-rl;transform:rotate(180deg);
+  font-size:min(calc(var(--tile-w) * .135),16px);
+  letter-spacing:.01em}
+.nameplate.empty{visibility:hidden}
+/* v1.18.1: the visible badge shrinks 30 percent; the
+   element box keeps its old size as an invisible tap
+   target, so phone tapping does not suffer. */
+.rolebadge{position:absolute;z-index:7;
+  top:calc(var(--tile-w) * -.07);
+  right:calc(var(--tile-w) * -.07);
+  width:min(max(28px,calc(var(--tile-w) * .38)),64px);
+  aspect-ratio:1;border-radius:50%;padding:0;border:0;
+  background:none;line-height:0;
+  display:grid;place-items:center;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
+.rolebadge img{width:70%;height:70%;display:block;border-radius:50%}
+button.rolebadge{cursor:pointer}
+.rolebadge.unknown{color:#fff}
+.rolebadge.unknown::before{content:"";position:absolute;inset:15%;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#a8adb3,#6d7278 58%,#4c5054);
+  border:2px solid #d9b96a;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}
+.rolebadge-q{position:relative;font-weight:bold;line-height:1;
+  font-size:min(max(10.5px,calc(var(--tile-w) * .14)),23.8px);
+  text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.kbanner{top:-2px;left:calc(var(--tile-w) * .03)}
+.ktext{transform:rotate(-90deg)}
+.deadtag{top:50%}
+.targetorder{left:calc(var(--name-col) - 6px);top:34%}
+#dock{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+#me{flex:0 0 var(--seat-w);height:100%;display:flex;flex-direction:row;
+  align-items:center;gap:3px}
+#me .tile{align-self:center;width:100%}
+#handwrap{flex:1;min-width:0;display:flex;flex-direction:column}
+#hand{flex:1;min-height:0;padding:8px 2px 0;align-items:flex-end}
+#hand .card{height:100%}
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  #dock{gap:clamp(7px,2svh,12px);
+    margin:0 clamp(6px,1.8svh,10px);
+    padding:5px clamp(6px,1.8svh,10px)
+      calc(5px + var(--safe-b));
+    border-radius:clamp(18px,4.6svh,24px) clamp(18px,4.6svh,24px) 0 0}
+  #me{flex-basis:var(--seat-w)}
+  #hand{gap:0;padding:8px 1px 0}
+  .card.selected{transform:translateY(-8px)}
+}
+
+/* v1.21: thinking text under the thinking general's tile,
+   plain text, no glass box. */
+.thinking{position:absolute;left:50%;top:calc(100% + 3px);
+  transform:translateX(-50%);white-space:nowrap;z-index:6;
+  font-size:clamp(9px,1.6svh,12.5px);font-weight:600;color:#fff;
+  text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.85);
+  pointer-events:none}
+#sheet .zonecard{margin:8px 0}
+#sheet .zonecard b{color:var(--gold)}
+#sheet .zonecard .zmeta{color:var(--muted);font-size:.88em}
+.equip[data-equip-uid]{cursor:pointer}
+
+/* v1.21.1: header buttons reliably tappable during play.
+   Audit of layers present in game: seats, piles, centre row,
+   and prompt live inside #table below the header; thinking
+   text, banner, fx and claw layers are decorative; closed
+   overlays and the off-screen log drawer must never intercept
+   a tap. The header itself is only 5svh tall, so its buttons
+   render about 15px tall on a phone, far under a fingertip.
+   The visual size stays at Jason's 5 percent; an invisible
+   hit area expands the tap target, stacking is explicit, and
+   the header drops backdrop-filter, whose layering in iOS
+   Safari can swallow taps on nested glass buttons. */
+body.ingame .cornerbtn{z-index:160;pointer-events:auto;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.cornerbtn{pointer-events:auto;
+  touch-action:manipulation;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+#table{position:relative;z-index:1}
+#dockwrap{position:relative;z-index:1}
+#center,#center *,#actionbanner,#fxlayer,#fxlayer *,
+.damage-claw-svg,.damage-claw-svg *,.fx-clone,.sg-drag-clone,
+.thinking,.kbanner,.handfan,.targetorder,.deadtag{
+  pointer-events:none !important}
+#bumperpopup:not(.open),#sowingpopup:not(.open),
+#headmenu:not(.open),
+#skillmodal:not(.open),#sheet:not(.open),#menupopup:not(.open),
+#gameover:not(.open),#rulesview:not(.open),
+#settingsview:not(.open),#statsview:not(.open),
+#rolepopup:not(.open),.screen:not(.open){
+  pointer-events:none !important}
+#logdrawer{transition:transform .2s ease,visibility 0s linear .2s}
+#logdrawer:not(.open){pointer-events:none;visibility:hidden}
+#logdrawer.open{pointer-events:auto;visibility:visible;
+  transition:transform .2s ease,visibility 0s}
+
+/* v1.22.0: setup topmost again, header collapsed to hamburger
+   plus Game Log. Root cause of the v1.21.1 regression: #setup
+   was fixed with z-index 35 but nested inside #table, and the
+   v1.21.1 #table z-index 1 made #table a stacking context, so
+   the whole table, setup included, painted as one unit below
+   the later sibling #dockwrap at the same z-index. The dock
+   covered the selection panel and its Confirm. Fix: #setup,
+   #actionbanner, #bumperpopup, and #sowingpopup now live at
+   body level, so their z-indexes compete globally (setup 35,
+   bumper and sowing 46, banner 48, Menu 90,
+   rules and settings 95, log 140, header 160, rotate 999).
+   #table and #dockwrap keep z-index 1, which is now safe:
+   seats, piles, centre, and prompt stay under the dock and
+   header exactly as v1.21.1 intended. The header tap-target
+   expansion reaches about 13px below the header; the setup
+   panel top edge sits 6px below the header at full height,
+   so the expansion can touch only the panel's top glass
+   corners, never a control, and the dropdown starts 14px
+   below the header, clear of it entirely. */
+
+/* v1.23.0: header bar removed. Corner buttons are 44px tall
+   at the top corners, clear of the top-row end tiles in both
+   modes; phase is plain centred text above the centre tile.
+   Selection UI sizing is back to v1.21 with the v1.22
+   body-level stacking fix kept.
+
+   v1.24.0: setup panel enlarged to about 70 percent of the
+   screen over the unused dock, corner buttons still above it,
+   Confirm in the panel scroll flow instead of a fixed row. */
+
+/* v1.25.0 layer scale. One documented stacking order for the
+   whole game. Every fixed or absolute overlay takes its layer
+   from this scale; nothing invents a local z-index.
+   1 table and dock (seats, piles, centre row, skill buttons,
+     End Turn inside the dock context)
+   30 start screen    35 setup panel    40 phase text
+   45 arrows          46 public popups and flying cards
+   48 action banner   49 prompt bar     58 skill modal                      70 inspection sheet
+   80 role popup and damage claw       85 game over
+   90 menu            95 rules and settings   96 stats
+   140 log drawer     150 hamburger dropdown
+   160 corner buttons 200 drag clone
+   Decorative layers (centre row, banner, arrows, clones, claw,
+   thinking text, kingdom banner, hand fan, target order,
+   eliminated tag, phase) are pointer-events none. Closed
+   overlays are pointer-events none. The prompt bar sits above
+   public popups and the banner, below every modal and drawer,
+   so a pending human decision is never buried under scenery.
+   Public popups stay visible behind the prompt bar, so the
+   revealed Bumper Harvest cards remain in view while a
+   Negation decision is pending. */
+:root{
+  --z-table:1; --z-start:30; --z-setup:35; --z-phase:40;
+  --z-fx:45; --z-public:46; --z-banner:48; --z-prompt:49;
+  --z-skillmodal:58; --z-sheet:70;
+  --z-role:80; --z-gameover:85; --z-menu:90;
+  --z-panel:95;
+  --z-stats:96; --z-log:140; --z-dropdown:150;
+  --z-corner:160; --z-drag:200;
+}
+#table,#dockwrap{z-index:var(--z-table)}
+.screen{z-index:var(--z-start)}
+#setup{z-index:var(--z-setup)}
+#phase{z-index:var(--z-phase);pointer-events:none}
+#fxlayer{z-index:var(--z-fx)}
+.fx-clone,#bumperpopup,#sowingpopup{z-index:var(--z-public)}
+#actionbanner{z-index:var(--z-banner)}
+#skillmodal{z-index:var(--z-skillmodal)}
+#headmenu{z-index:var(--z-dropdown)}
+#sheet{z-index:var(--z-sheet)}
+#rolepopup,.damage-claw-svg{z-index:var(--z-role)}
+#gameover{z-index:var(--z-gameover)}
+#menupopup{z-index:var(--z-menu)}
+#rulesview,#settingsview{z-index:var(--z-panel)}
+#statsview{z-index:var(--z-stats)}
+#logdrawer{z-index:var(--z-log)}
+.cornerbtn,body.ingame .cornerbtn{z-index:var(--z-corner)}
+.sg-drag-clone{z-index:var(--z-drag)}
+
+/* Prompt bar: body level, frontmost over table, dock, End Turn,
+   skill buttons, centre row, piles, public popups, and banner. Geometry reserves the
+   End Turn column: the centred bar never reaches it, and End
+   Turn stays visible, greyed, while a prompt is active. The
+   background is near-opaque so centre-row labels behind the
+   bar cannot collide with prompt text. */
+#promptbar{position:fixed;left:50%;bottom:calc(var(--dock) + 3px);
+  transform:translateX(-50%);z-index:var(--z-prompt);
+  width:min(680px,calc(100vw - 2 * (var(--endbtn-right)
+    + var(--endbtn-w)) - 24px));
+  max-width:min(680px,calc(100vw - 2 * (var(--endbtn-right)
+    + var(--endbtn-w)) - 24px));
+  background:linear-gradient(135deg,rgba(38,46,43,.94),
+    rgba(20,26,24,.92));
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+body:not(.ingame) #promptbar{display:none !important}
+/* End Turn persists in game at all times, greyed and
+   tap-transparent only while prompt-active (a selection in
+   progress or a non-Play prompt, per promptYieldsEndTurn,
+   never base Play Phase). It hides only off the game screen. */
+body.prompt-active #endbtn{visibility:visible !important;opacity:.42;filter:grayscale(.7);pointer-events:none !important}
+body:not(.ingame) #endbtn{display:none !important}
+
+/* The banner and the public popups share the top slot; the
+   popup head already says it, so the banner yields instead of
+   printing over the popup. */
+body.sowing-open #actionbanner,
+body.bumper-open #actionbanner{opacity:0 !important}
+
+/* v1.27.0: hand cards fill the player panel; Dark and Light
+   background schemes.
+
+   Hand fill: dock vertical padding drops to 2px and the hand
+   row carries no top inset, so a card stands at the full
+   panel height less 4px (less the bottom safe area, which
+   stays inside the panel). The selected-card raise would
+   clip against the hand row's scroll box, so the row box
+   extends one raise above the dock through a negative top
+   margin balanced by top padding: cards sit where they
+   always sat, the clip edge moves up, and a selected card
+   rises clear over the dock edge with nothing cut. */
+:root{--hand-raise:14px}
+#dock{padding:2px 10px calc(2px + env(safe-area-inset-bottom))}
+#hand{padding:var(--hand-raise) 2px 0;
+  margin-top:calc(-1 * var(--hand-raise))}
+#hand .card{height:100%}
+#hand .card.selected{transform:translateY(calc(-1 * var(--hand-raise)))}
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  :root{--hand-raise:8px}
+  #dock{padding:2px clamp(6px,1.8svh,10px)
+    calc(2px + var(--safe-b))}
+  #hand .card.selected{transform:translateY(calc(-1 * var(--hand-raise)))}
+}
+
+/* Light scheme: beige sepia map table. One body class swaps
+   the art and every scheme color; role colors and card faces
+   never change. Ink, muted, and gold darken so text that was
+   pale on the dark table reads on beige (gold #e8c98a would
+   vanish; #7c5506 holds 5.6 to 1 on the map's centre).
+   Surfaces that sit on general art or card faces keep their
+   dark ground in both schemes: equipment and delayed strips,
+   kingdom banner, eliminated tag, played-by and taken pills,
+   equipped tag. Their ground is the art, not the table. */
+body.theme-light{
+  --ink:#2b2118; --muted:#6d5b40; --gold:#7c5506; --good:#2e7d46;
+  --glass:linear-gradient(135deg,rgba(255,252,244,.68),
+    rgba(250,244,228,.52) 45%,rgba(255,252,244,.60));
+  --glassline:rgba(122,90,45,.38);
+  color:var(--ink);
+  background:linear-gradient(rgba(250,244,228,.10),
+      rgba(243,234,217,.28)),
+    url('assets/table-background-light.webp') center/cover no-repeat fixed;
+  background-color:#efe3ce}
+body.theme-light .glass{
+  box-shadow:0 10px 30px rgba(90,70,45,.25),
+    inset 0 1px 0 rgba(255,255,255,.8),
+    inset 0 -1px 0 rgba(122,90,45,.15)}
+body.theme-light #phase{color:var(--muted);
+  text-shadow:0 1px 0 rgba(255,255,255,.85),
+    0 0 10px rgba(250,244,228,.95)}
+body.theme-light #phase b{color:var(--ink)}
+body.theme-light .thinking{color:var(--ink);
+  text-shadow:0 1px 0 rgba(255,255,255,.9),
+    0 0 8px rgba(250,244,228,.95)}
+body.theme-light #hamburgerbtn .bars span{
+  box-shadow:0 1px 2px rgba(255,255,255,.7)}
+body.theme-light #headmenu{
+  background:linear-gradient(135deg,rgba(255,252,244,.97),
+    rgba(250,244,228,.94))}
+body.theme-light #headmenu button:hover,
+body.theme-light #headmenu button:active{
+  background:rgba(122,90,45,.14)}
+body.theme-light #promptbar{
+  background:linear-gradient(135deg,rgba(255,252,244,.97),
+    rgba(250,244,228,.95))}
+body.theme-light #prompt{text-shadow:none}
+body.theme-light .nameplate{
+  background:linear-gradient(135deg,rgba(255,252,244,.88),
+    rgba(250,244,228,.78));
+  color:var(--ink);border-color:rgba(122,90,45,.4);
+  text-shadow:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),
+    0 4px 12px rgba(90,70,45,.25)}
+body.theme-light .tile{border-color:rgba(122,90,45,.45)}
+body.theme-light .gpick{border-color:rgba(122,90,45,.45)}
+body.theme-light .pile{color:var(--ink);
+  text-shadow:0 1px 0 rgba(255,255,255,.85)}
+body.theme-light .pile .box.discard{
+  border:1px solid rgba(122,90,45,.45)}
+body.theme-light #played{color:var(--ink);
+  text-shadow:0 1px 0 rgba(255,255,255,.85)}
+body.theme-light .emptytile{
+  border-color:rgba(122,90,45,.55);
+  background:linear-gradient(135deg,rgba(255,252,244,.5),
+    rgba(250,244,228,.3));
+  color:var(--ink);text-shadow:none}
+body.theme-light #setup .pickdetail{
+  background:linear-gradient(135deg,rgba(255,252,244,.65),
+    rgba(250,244,228,.45));
+  border-color:rgba(122,90,45,.35)}
+/* Role text keeps its exact color; a soft shadow only helps
+   the amber Minister read on beige. */
+body.theme-light .roletext{
+  text-shadow:0 1px 2px rgba(43,33,24,.28)}
+body.theme-light #sheet,body.theme-light #skillmodal,
+body.theme-light #menupopup,body.theme-light #gameover,
+body.theme-light #rulesview,body.theme-light #settingsview,
+body.theme-light #statsview{background:rgba(90,70,45,.38)}
+body.theme-light #rulesbody b{color:var(--ink)}
+body.theme-light #rulesbody code{background:rgba(122,90,45,.16)}
+body.theme-light #rulesbody h2{
+  border-bottom-color:rgba(124,85,6,.4)}
+body.theme-light #rulesbody th,body.theme-light #rulesbody td{
+  border-color:rgba(122,90,45,.35)}
+body.theme-light #rulesbody th{background:rgba(122,90,45,.18)}
+body.theme-light #rulesbody td{background:rgba(255,252,244,.35)}
+body.theme-light .settingrow{border-top-color:rgba(122,90,45,.25)}
+body.theme-light .segmented{
+  background:linear-gradient(135deg,rgba(255,252,244,.55),
+    rgba(250,244,228,.35))}
+body.theme-light .skillbtn.skill-unusable{
+  color:rgba(43,33,24,.55)}
+body.theme-light .tc-zone{border-color:rgba(122,90,45,.35);
+  background:linear-gradient(135deg,rgba(255,252,244,.45),
+    rgba(250,244,228,.25))}
+body.theme-light .sgslot{border-color:rgba(124,85,6,.5)}
+body.theme-light .dist-assigned{
+  text-shadow:0 1px 0 rgba(255,255,255,.85)}
+body.theme-light .statwrap,body.theme-light .scorebox,
+body.theme-light .trendchart,body.theme-light .scorechart{
+  background:rgba(255,252,244,.45);
+  border-color:rgba(122,90,45,.3)}
+body.theme-light .stattable th,body.theme-light .stattable td{
+  border-bottom-color:rgba(122,90,45,.2)}
+body.theme-light .stattable thead th{
+  background:rgba(243,234,217,.97)}
+body.theme-light .statcard{border-color:rgba(122,90,45,.3);
+  background:linear-gradient(135deg,rgba(255,252,244,.55),
+    rgba(250,244,228,.3))}
+body.theme-light .statcard b{color:var(--ink)}
+body.theme-light .records{border-color:rgba(122,90,45,.3);
+  background:rgba(255,252,244,.4)}
+body.theme-light .recordrow{
+  border-bottom-color:rgba(122,90,45,.2)}
+body.theme-light .scorerow{
+  border-bottom-color:rgba(122,90,45,.18)}
+body.theme-light .scorerow b.pos{color:#2e7d46}
+body.theme-light .scorerow b.neg{color:#b23a2e}
+body.theme-light .trendmid{stroke:rgba(122,90,45,.4)}
+body.theme-light .trendline{stroke:#7c5506}
+body.theme-light .trenddot{fill:#d9a441}
+body.theme-light .legendline.mode5{background:#7c5506}
+body.theme-light .scoreline.mode5{stroke:#7c5506}
+body.theme-light .scoredot.mode5{fill:#7c5506}
+body.theme-light .scorezero{stroke:rgba(122,90,45,.45)}
+body.theme-light .scoreaxis{fill:rgba(43,33,24,.7)}
+body.theme-light .filters button.selected{color:var(--ink)}
+
+/* v2 dock structure: landscape is the v1 flex row, tile,
+   hand, skills, with the self column flattened through
+   display:contents and flex order restoring the v1 column
+   order (me, hand, actions) despite the portrait DOM grouping
+   (me, actions inside selfcol, then hand). The v2.0.0 grid
+   version sized the human column by content instead of the
+   flex-basis seat width, so hand cards slid over the tile
+   and the prompt. Portrait turns the self column into a
+   real column with skills below the tile. */
+#selfcol{display:contents}
+#me{order:1}
+#handwrap{order:2}
+#actions{order:3}
+
+/* v2.0.0 portrait table. Phones and portrait tablets up to
+   1024px wide use the approved vertical layout; wider portrait
+   desktop windows keep the landscape table composition scaled
+   to the window. Rotation only switches this media query, so
+   game state and pending decisions stay intact. */
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  /* Mode tiles stay modest so the home art shows. */
+  #startscreen .modecard{width:min(260px,38vw);
+    height:min(158px,44svh)}
+  #startscreen .modecard .big{font-size:clamp(18px,5svh,26px)}
+}
+@media (orientation:portrait) and (max-width:1024px){
+  :root{
+    --dock:25svh; --dock-ref:25svh;
+    --prompt-h:36px; --endbtn-w:84px; --endbtn-font:14px;
+    --name-col:14px; --pile-w:34px;
+    --human-tile-w:min(25.4vw,150px,17svh);
+    --tile-w:var(--human-tile-w);
+    --tile-h:calc(var(--human-tile-w) * 6 / 5);
+    --seat-w:calc(var(--name-col) + 3px + var(--human-tile-w));
+    --row1-top:calc(env(safe-area-inset-top) + 56px);
+    --hand-raise:10px;
+  }
+  body.mode8{--human-tile-w:min(22.1vw,132px,15svh)}
+  /* 5-player rows spread down the screen so the middle is
+     not empty: top row lower, wider row gap. 8-player keeps
+     the compact rows its three rows need. */
+  body:not(.mode8){--row1-top:calc(env(safe-area-inset-top) + 8svh)}
+  #table{margin:0}
+  /* Phase text wraps in full between the corner buttons,
+     never ellipsis: "Your turn · Judgement Phase" fits or
+     breaks onto a second centred line. */
+  #phase{top:calc(env(safe-area-inset-top) + 8px);
+    max-width:calc(100vw - 186px);font-size:13px;
+    white-space:normal;overflow:visible;text-overflow:clip}
+  #logbtn{padding:0 13px;font-size:14px}
+  #headmenu{min-width:192px}
+  /* Seat centres: every portrait seat anchors by its centre.
+     ID selectors are required here, not .seat: the landscape
+     side seats (#seat-left, #seat-right, #seat-left-bottom,
+     #seat-right-bottom) carry transform:translateY(-50%) at
+     ID specificity, which outranked a class rule and left
+     those seats anchored by their left edge, shifted up half
+     a tile into the row above and off the right edge. */
+  #seat-left,#seat-right,#seat-top-left,#seat-top-right,
+  #seat-left-bottom,#seat-right-bottom,#seat-left-top,
+  #seat-right-top,#seat-top-center{
+    transform:translateX(-50%);right:auto}
+  /* 5-player arch: bottom pair at the edges, top pair inboard. */
+  #seat-left{left:18%;right:auto;top:calc(var(--row1-top) + var(--tile-h) + 5.5svh)}
+  #seat-right{left:82%;right:auto;top:calc(var(--row1-top) + var(--tile-h) + 5.5svh)}
+  #seat-top-left{left:26%;top:var(--row1-top)}
+  #seat-top-right{left:74%;top:var(--row1-top)}
+  /* 8-player full-width rows: two, two, three. */
+  body.mode8 #seat-left-bottom{left:17%;right:auto;
+    top:calc(var(--row1-top) + var(--tile-h) * 2 + 24px)}
+  body.mode8 #seat-right-bottom{left:83%;right:auto;
+    top:calc(var(--row1-top) + var(--tile-h) * 2 + 24px)}
+  body.mode8 #seat-left-top{left:17%;
+    top:calc(var(--row1-top) + var(--tile-h) + 12px)}
+  body.mode8 #seat-right-top{left:83%;
+    top:calc(var(--row1-top) + var(--tile-h) + 12px)}
+  body.mode8 #seat-top-left{left:17%;top:var(--row1-top)}
+  body.mode8 #seat-top-center{left:50%;top:var(--row1-top)}
+  body.mode8 #seat-top-right{left:83%;top:var(--row1-top)}
+  .thinking{font-size:11px}
+  /* Piles: a left and right pair under the top tiles, clear of
+     them; the 8-player centre column sits slightly lower. */
+  .pile{width:48px;top:calc(var(--row1-top) + var(--tile-h) + 14px);
+    font-size:10px}
+  body.mode8 .pile{top:calc(var(--row1-top) + var(--tile-h) + 38px)}
+  body:not(.mode8) .pile{top:calc(var(--row1-top) + var(--tile-h) + 14px)}
+  body:not(.mode8) #center{bottom:calc(var(--prompt-h) + 12px)}
+  #deckpile{left:calc(50% - 58px);right:auto}
+  #discardpile{right:calc(50% - 58px);left:auto}
+  /* Public cards: the first, actively resolving card sits
+     centred and larger below the piles; responses form the
+     dedicated row above the prompt and stack when many. */
+  #center{left:0;right:0;bottom:calc(var(--prompt-h) + 22px);
+    transform:none;width:100%;max-width:none}
+  #played{width:100%;flex-wrap:wrap;align-items:flex-end;
+    justify-content:center;gap:6px 10px}
+  .center-slot{display:flex;flex-direction:column;align-items:center}
+  #played .center-slot:first-child{flex:0 0 100%}
+  #played .showcard{width:min(19.5vw,84px)}
+  #played .center-slot:first-child .showcard{
+    width:min(22.3vw,96px);border-color:#c8a24a;border-width:2px}
+  #played[data-count="4"] .center-slot + .center-slot,
+  #played[data-count="5"] .center-slot + .center-slot{margin-left:-16px}
+  #played[data-count="4"] .center-slot:nth-child(2),
+  #played[data-count="5"] .center-slot:nth-child(2){margin-left:0}
+  .playedby{font-size:9px;margin-top:2px;max-width:84px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #actionbanner{top:calc(env(safe-area-inset-top) + 56px);
+    max-width:94vw;font-size:13px}
+  /* Prompt slim bar above the panel, End Turn right-aligned
+     above the panel at the same height. */
+  #promptbar{left:8px;right:auto;transform:none;
+    bottom:calc(var(--dock) + 3px);
+    width:calc(100vw - var(--endbtn-w) - 28px);max-width:none;
+    min-height:var(--prompt-h);padding:2px 4px 2px 11px}
+  #prompt{font-size:12.5px;min-width:0}
+  #promptbtns{flex-wrap:nowrap;flex:0 0 auto}
+  #promptbar .pillbtn{height:30px;min-height:30px;
+    padding:0 10px;font-size:12.5px}
+  #endbtn{right:8px;width:var(--endbtn-w);
+    height:var(--prompt-h);min-height:var(--prompt-h);
+    font-size:var(--endbtn-font);padding:0 8px}
+  /* Player panel: 25 percent of screen height. Human tile
+     left with skill buttons below it, hand cards right. */
+  #dock{display:flex;gap:8px;margin:0;
+    padding:2px 8px calc(2px + env(safe-area-inset-bottom));
+    border-radius:20px 20px 0 0}
+  #selfcol{display:flex;flex-direction:column;gap:5px;
+    flex:0 0 calc(min(22.6vw,99px,12.35svh) + var(--name-col) + 3px);
+    min-height:0}
+  #me{--tile-w:min(22.6vw,99px,12.35svh);
+    flex:0 0 auto;height:auto;align-items:flex-start}
+  #actions{flex:1 1 auto;width:100%;min-height:0;overflow-y:auto}
+  #skillbtns{gap:5px}
+  #skillbtns .skillbtn{min-height:28px;max-height:38px;
+    padding:3px 4px;font-size:var(--endbtn-font);
+    line-height:1.05;hyphens:auto;overflow-wrap:break-word}
+  #handwrap{flex:1;min-width:0}
+  #hand{padding:12px 2px 0;margin-top:0}
+  #hand .card{height:100%}
+  #hand .card.selected{transform:translateY(calc(-1 * var(--hand-raise)))}
+  /* Home: mode tiles stacked, modest, art breathing around. */
+  .screen{padding:calc(env(safe-area-inset-top) + 18px) 18px
+    calc(env(safe-area-inset-bottom) + 16px)}
+  .screen h1{font-size:clamp(30px,9vw,44px)}
+  #startscreen .tagline{font-size:13px}
+  .modewrap{flex-direction:column;gap:14px}
+  #startscreen .modecard{width:min(320px,80vw);height:auto;
+    min-height:148px;padding:16px 18px}
+  #startscreen .modecard .big{font-size:26px}
+  .screenfoot{flex-wrap:wrap;gap:10px}
+  .screenfoot .pillbtn{min-height:44px;padding:8px 24px}
+  /* Portrait home: developer info on one line at the very
+     bottom, Confirm and Stats above it. The screen bottom
+     padding reserves the watermark line so the buttons never
+     overlap it. */
+  .screen{padding-bottom:calc(env(safe-area-inset-bottom) + 36px)}
+  #startscreen .watermark{left:8px;right:8px;
+    bottom:calc(env(safe-area-inset-bottom) + 8px);
+    text-align:center;white-space:nowrap;
+    font-size:clamp(8px,2.35vw,11px);line-height:1.2;
+    letter-spacing:0}
+  #startscreen .watermark .wm-line{display:inline}
+  #startscreen .watermark .wm-line + .wm-line::before{
+    content:" \00b7 "}
+  /* Setup and popups fit portrait widths and scroll. */
+  #setup{width:94vw;top:calc(env(safe-area-inset-top) + 60px);
+    height:min(82svh,calc(100svh - env(safe-area-inset-top) -
+      env(safe-area-inset-bottom) - 72px));
+    padding:16px 14px 20px}
+  #setup .pickwrap{flex-direction:column;gap:12px}
+  #setup .choices{grid-template-columns:repeat(3,auto);gap:10px}
+  #setup .gpick{width:min(26vw,124px)}
+  #setup .monarchshow .gpick{width:min(32vw,150px)}
+  #setup .pickdetail{min-width:0;width:100%}
+  #skillmodal .box,#sheet .box{width:96vw;max-width:96vw;
+    max-height:92svh;overflow-y:auto}
+  .sgrow{gap:6px}
+  .sglabel{flex-basis:52px;font-size:12px}
+  .sgslot{width:calc((92vw - 72px) / 5)}
+  .tc-bottom{gap:8px}
+  .tc-card{width:clamp(48px,14vw,68px)}
+  .cardback{width:52px}
+  .pickcard{width:clamp(64px,18vw,88px)}
+  #bumperpopup,#sowingpopup{width:96vw;max-width:96vw}
+  .bumpercards{flex-wrap:wrap;justify-content:center}
+  .bumper-slot .showcard{width:clamp(52px,15vw,72px)}
+  .sowingsuits{flex-wrap:wrap;justify-content:center}
+  .panelbox{width:96vw;max-height:92svh}
+  .settingrow{flex-direction:column;align-items:stretch;gap:8px}
+  #logdrawer{width:min(340px,92vw)}
+  #gameover .overbox{width:96vw;max-height:92svh;overflow-y:auto}
+  .menubox{min-width:min(280px,90vw);max-width:92vw}
+}
+
+/* v2.0.4: prompt wrap, WTK card backs, bigger Bumper Harvest,
+   8-player portrait row spacing, selected hand cards keep
+   their stacking order. */
+/* Card backs: one WTK design everywhere, deck pile included. */
+.cardback{letter-spacing:.08em}
+.pile .box.deckbackbox{display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;
+  background:radial-gradient(ellipse at 50% 42%,#a83226,#7c241b 62%,#571811);
+  border:2px solid #8a6d3b;color:#f3ead9;
+  box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 0 0 2px rgba(243,234,217,.55);
+  text-shadow:0 1px 4px #000}
+.pile .deckback{font-weight:bold;letter-spacing:.08em;
+  font-size:clamp(9px,1.8svh,13px);line-height:1}
+.pile .decknum{font-size:clamp(9px,1.7svh,12px);line-height:1.1}
+/* Selected hand cards elevate in place. Stacking order is
+   the inline z-index layoutHand stamps per dealt position,
+   right over left. No selected rule may set z-index: a
+   foreground jump buries unselected cards, and z-index:auto
+   with !important overrides the inline order and drops the
+   selected card behind every sibling. */
+/* Bumper Harvest: bigger popup in the top half, cards the
+   size of public table cards, wrapping to multiple rows.
+   Prompt bar z 49 stays frontmost over it. */
+#bumperpopup{top:calc(var(--safe-t,0px) + 52px);
+  width:min(96vw,980px);max-width:96vw;
+  max-height:calc(60svh - var(--safe-t,0px));
+  transform:translate(-50%,-10px)}
+#bumperpopup.open{transform:translate(-50%,0)}
+.bumpercards{flex-wrap:wrap;row-gap:10px}
+.bumper-slot .showcard{width:min(clamp(66px,11vw,120px),17svh)}
+.bumperfoot{position:sticky;bottom:-12px;padding:8px 0 2px;
+  background:inherit}
+@media (orientation:portrait) and (max-width:1024px){
+  /* Prompt: text keeps a readable minimum width and wraps
+     normally; buttons wrap inside the bar instead of
+     squeezing the text to one letter per line. Long labels
+     such as Skip Negation wrap within their button. */
+  #promptbar{flex-wrap:wrap;row-gap:4px;align-content:center}
+  #prompt{flex:1 1 130px;min-width:min(130px,100%)}
+  #promptbtns{flex:1 1 auto;min-width:0;flex-wrap:wrap;
+    justify-content:flex-end}
+  #promptbar .pillbtn{height:auto;min-height:30px;
+    max-width:100%;white-space:normal;text-align:center;
+    line-height:1.15;padding-top:4px;padding-bottom:4px}
+  /* Bumper cards match portrait public table cards. */
+  .bumper-slot .showcard{width:min(19.5vw,84px)}
+  #bumperpopup{top:calc(env(safe-area-inset-top) + 52px);
+    max-height:calc(62svh - env(safe-area-inset-top))}
+  /* 8-player rows: 30px gaps so thinking text under a tile
+     clears the row below. */
+  body.mode8 #seat-left-top,body.mode8 #seat-right-top{
+    top:calc(var(--row1-top) + var(--tile-h) + 30px)}
+  body.mode8 #seat-left-bottom,body.mode8 #seat-right-bottom{
+    top:calc(var(--row1-top) + var(--tile-h) * 2 + 60px)}
+}
+
+/* v2.0.6: Bumper footer glass, smaller WTK backs, selection
+   stacking order, wrapping prompt buttons. */
+/* Footer blends into the popup glass. background:inherit
+   restarted the glass gradient as a pale strip under
+   Confirm; transparent with the same backdrop blur keeps
+   the sticky footer readable with no strip. */
+.bumperfoot{background:transparent;
+  backdrop-filter:blur(14px) saturate(1.5);
+  -webkit-backdrop-filter:blur(14px) saturate(1.5)}
+/* WTK fits inside one card back with margin at every size:
+   take-card backs, flights, Bumper reveal. The old size
+   keyed on viewport height, so portrait backs overflowed
+   and letters overlapped neighbouring cards. */
+.cardback{font-size:clamp(9px,2.2svh,16px);letter-spacing:.04em;
+  white-space:nowrap;overflow:hidden}
+.pile .deckback{font-size:clamp(7px,1.2svh,10px);
+  letter-spacing:.04em}
+/* Prompt buttons wrap their labels: armor buttons such as
+   Eight Trigrams Formation break across lines inside the
+   button instead of stretching the bar on one line. */
+#promptbar .pillbtn{height:auto;white-space:normal;
+  overflow-wrap:break-word;hyphens:auto;text-align:center;
+  max-width:100%}
+#promptbtns .skillbtn{max-width:min(150px,38vw);
+  white-space:normal;overflow-wrap:break-word;hyphens:auto}
+
+/* v2.0.6: Bumper Harvest Confirm sits directly on the popup
+   glass. The colored strip was the sticky footer's own
+   backdrop-filter band: a nested blur and saturate over the
+   popup gradient painted a pale rectangle across the full
+   footer width. No background, filter, border, or shadow on
+   the footer now, so nothing separates Confirm from the
+   popup body. Other popup footers carry no backdrop filter. */
+.bumperfoot{background:none;border:0;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* v2.0.7: Skip Negation prompt polish. The Skip button is
+   width-capped so its label always breaks across at least
+   two balanced lines instead of stretching the bar on one
+   line. Buttons stretch to one shared height, labels
+   centred, so Confirm and Decline align with the taller
+   Skip button in both orientations. */
+#promptbtns{align-items:stretch}
+#promptbar .pillbtn{display:inline-flex;align-items:center;
+  justify-content:center}
+#promptbtns .skipbtn{max-width:min(132px,36vw);
+  white-space:normal;overflow-wrap:break-word;hyphens:auto;
+  text-wrap:balance;text-align:center;line-height:1.15;
+  padding:4px 10px}
+@media (orientation:portrait) and (max-width:1024px){
+  /* With a Skip button present, prompt text takes its own
+     row and Confirm, Skip, Decline share one aligned row
+     below it, instead of stacking tall one per row. */
+  #promptbar:has(.skipbtn) #prompt{flex:1 1 100%}
+  #promptbar:has(.skipbtn) #promptbtns{flex:1 1 100%;
+    flex-wrap:nowrap;justify-content:space-between;gap:6px}
+  #promptbar:has(.skipbtn) .pillbtn{min-height:38px;
+    padding-left:8px;padding-right:8px}
+  #promptbtns .skipbtn{flex:1 1 auto;max-width:min(132px,40vw)}
+}
+
+/* v2.0.9: game-over scroll structure. The overbox is a flex
+   column capped to the viewport; title, result line, and the
+   action buttons stay pinned while score and table scroll in
+   #overstats. min-height:0 lets the box shrink below content
+   size, which the old block lacked, so portrait clipped the
+   buttons with no way to reach them. The stat table keeps
+   horizontal scroll only; vertical scroll is the one column. */
+#gameover{padding:calc(env(safe-area-inset-top) + 10px)
+  calc(env(safe-area-inset-right) + 10px)
+  calc(env(safe-area-inset-bottom) + 10px)
+  calc(env(safe-area-inset-left) + 10px)}
+#gameover .overbox{display:flex;flex-direction:column;
+  min-height:0;max-height:100%;overflow:hidden}
+#gameover .overbox h2,#gameover .overbox p,
+#gameover .overactions{flex:0 0 auto}
+#overstats{flex:1 1 auto;min-height:0;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  scrollbar-width:thin;padding-right:2px}
+#gameover .statwrap{max-height:none;overflow-x:auto;
+  overflow-y:hidden}
+
+/* v2.1.3: real-phone viewport height. On an iPhone running
+   the installed app, the layout viewport iOS reports is the
+   screen minus the status bar (about 47pt on iPhone 13 Pro),
+   while black-translucent plus viewport-fit=cover draws the
+   page from the very top under the status bar. Height:100%
+   and 100dvh therefore ended one status bar short of the
+   physical bottom, leaving a bare background-color strip
+   under the home art and under the player panel. DevTools
+   device emulation has no status bar or safe areas, so it
+   never showed this. Fix: the app height is a variable.
+   In a browser tab it stays 100dvh, tracking the toolbar.
+   Installed (standalone or fullscreen) it becomes 100lvh,
+   the full physical screen, and app.js sets the same height
+   in pixels from the screen size as a fallback for engines
+   without lvh. The table background paints on #app itself
+   at that height, so art covers edge to edge and the dock,
+   the last flex child, sits flush on the true bottom with
+   only its internal safe-area padding below the cards. */
+:root{--app-h:100dvh}
+#app{height:var(--app-h)}
+#app::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(rgba(8,12,11,.18),rgba(8,12,11,.42)),
+    url('assets/table-background.webp') center/cover no-repeat}
+body.theme-light #app::before{
+  background:linear-gradient(rgba(250,244,228,.10),
+    rgba(250,244,228,.28)),
+    url('assets/table-background-light.webp') center/cover no-repeat}
+@media (display-mode:standalone),(display-mode:fullscreen){
+  :root{--app-h:100lvh}
+  html,body{height:100lvh}
+  .screen{height:100lvh}
+  #logdrawer{height:100lvh}
+}
+@media (orientation:portrait) and (max-width:1024px){
+  /* 8-player rows move up into the top gap. --row1-top is
+     measured inside #table, which already starts below the
+     safe-area top padding on #app, so adding the inset again
+     double-counted it: on a real phone the top row sat a
+     full status bar lower than in emulation, crowding the
+     rows while the corner buttons floated far above them.
+     56px inside the table puts tile tops just under the
+     corner buttons (bottom edge 52px inside the table).
+     Recovered space spreads the rows: 34px gaps keep the
+     thinking text clear of the row below. 5-player rows are
+     unchanged; only the flush bottom applies there. */
+  body.mode8{--row1-top:56px}
+  body.mode8 #seat-left-top,body.mode8 #seat-right-top{
+    top:calc(var(--row1-top) + var(--tile-h) + 34px)}
+  body.mode8 #seat-left-bottom,body.mode8 #seat-right-bottom{
+    top:calc(var(--row1-top) + var(--tile-h) * 2 + 68px)}
+  body.mode8 .pile{top:calc(var(--row1-top) + var(--tile-h) + 44px)}
+}
+
+/* v2.1.5: portrait skill stack fits the bottom-left space.
+   Root cause of the glitch screenshot: two skill buttons at
+   min-height:28px plus gap need 61px, but the region under
+   the tile is about 54px on a tall phone once the bottom safe
+   area is inside the 25svh panel. The self column minimum
+   height forced #dockwrap taller than --dock, while the
+   prompt bar anchors to bottom:var(--dock), so the prompt
+   landed over the tile and hand and the buttons ran past
+   the panel bottom. Hand cards also overflowed by their
+   12px top padding (height:100% of the content box).
+   Fix: every dock child may shrink below content size, the
+   skill region is bounded inside the panel, buttons and
+   font flex-shrink so two always fit, and three or more
+   scroll inside the region with the next button peeking. */
+/* The dock is exactly --dock tall in both orientations;
+   content can never push it taller and under the prompt. */
+#dockwrap{height:var(--dock);min-height:0}
+#dock{min-height:0}
+#handwrap{min-height:0}
+#hand{min-height:0}
+#actions{min-height:0;overscroll-behavior:contain}
+/* Landscape: the actions column already scrolls; safe
+   centring keeps the first button reachable when the stack
+   is taller than the panel instead of clipping its top. */
+#actions{justify-content:safe center}
+#skillbtns{min-height:0}
+@media (orientation:portrait) and (max-width:1024px){
+  /* Fixed-height self column: tile, then the bounded skill
+     region taking exactly the space left in the panel. */
+  #selfcol{height:100%;min-height:0;overflow:hidden}
+  #me{flex:0 0 auto}
+  #actions{flex:1 1 0;min-height:0;overflow:hidden;
+    container-type:size;justify-content:flex-start}
+  #skillbtns{flex:1 1 auto;min-height:0;height:100%;
+    overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+    gap:5px;padding-right:2px}
+  /* One or two buttons share the region height and shrink
+     with it; font scales with region height (cqh) so a
+     two-line label always fits its button. */
+  #skillbtns .skillbtn{flex:1 1 0;min-height:0;max-height:38px;
+    padding:1px 4px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(9px,3.4vw,14px);
+    font-size:clamp(8px,19cqh,14px);line-height:1.05}
+  /* Three or more: each button takes 42 percent of the
+     region and the stack scrolls, with a fade at the region
+     bottom edge and a thin scrollbar as the affordance. On
+     taller panels the third button peeks below the fold. */
+  #skillbtns:has(>.skillbtn:nth-child(3)){
+    mask-image:linear-gradient(180deg,#000 calc(100% - 14px),
+      rgba(0,0,0,.35));
+    -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),
+      rgba(0,0,0,.35))}
+  #skillbtns:has(>.skillbtn:nth-child(3)) .skillbtn{
+    flex:0 0 calc((100% - 10px) * .42);
+    min-height:24px;max-height:38px}
+  /* Hand cards fill the hand content box. Its 12px top
+     padding is raise headroom already outside that box, so
+     subtracting it again would shrink every card. */
+  #hand .card{height:100%}
+}
+
+/* v3.0.0 Strategem of Warfare UI: home toggle, tile overlays,
+   elemental and healing animation, Points Duel reveal. */
+/* Home toggle under the mode tiles, default off, not remembered. */
+.expansiontoggle{display:flex;align-items:center;justify-content:space-between;
+  gap:16px;width:min(680px,92vw);margin:0 auto 14px;padding:12px 18px;
+  border-radius:20px;text-align:left}
+.expansiontext{display:flex;flex-direction:column;gap:2px;min-width:0}
+.expansionname{font-weight:bold;font-size:1.02rem;color:#fff;
+  text-shadow:0 1px 5px rgba(0,0,0,.7)}
+.expansionswitch{display:flex;align-items:center;gap:10px;flex:0 0 auto;
+  min-height:44px;padding:6px 8px 6px 14px;border-radius:999px;
+  background:rgba(20,16,12,.55);border:1px solid rgba(255,255,255,.4);
+  color:#fff;font-weight:bold;cursor:pointer}
+.expansiontrack{position:relative;width:52px;height:28px;border-radius:999px;
+  background:linear-gradient(180deg,#6d7278,#454a4f);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.65);
+  transition:background .18s ease}
+.expansionknob{position:absolute;top:3px;left:3px;width:22px;height:22px;
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfd4d8 60%,#8b9298);
+  box-shadow:0 2px 6px rgba(0,0,0,.55);transition:transform .18s ease}
+.expansionswitch.on .expansiontrack{
+  background:linear-gradient(180deg,#e8b93c,#b8860b)}
+.expansionswitch.on .expansionknob{transform:translateX(24px)}
+.expansionline{text-align:center;color:var(--gold);font-weight:bold;
+  font-size:.86rem;margin:2px 0 6px}
+@media (orientation:portrait) and (max-width:1024px){
+  .expansiontoggle{width:min(320px,80vw);padding:10px 14px;margin-bottom:12px}
+  .expansionname{font-size:.95rem}
+}
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  .expansiontoggle{padding:7px 14px;margin-bottom:8px}
+  .expansionswitch{min-height:38px}
+}
+
+/* Tile overlays: silver chain across the portrait, gold flipped
+   badge bottom right, marker and status chips, Wine, Monarch
+   skill chip on the other Qun and Wu panels. */
+.chain-overlay{position:absolute;inset:0;z-index:5;pointer-events:none}
+.chain-overlay svg{width:100%;height:100%;display:block;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.65))}
+.chain-link{fill:none;stroke:#e8edf1;stroke-width:3.4;
+  stroke-linecap:round}
+.chain-link-core{fill:none;stroke:#7d868e;stroke-width:5.4;
+  stroke-linecap:round;opacity:.85}
+.tilewrap.chained .tile{box-shadow:0 0 0 var(--ring-sm) rgba(220,228,235,.75),
+  0 12px 28px rgba(0,0,0,.5)}
+.flippedbadge{position:absolute;right:-7px;bottom:-7px;z-index:8;
+  width:min(max(26px,calc(var(--tile-w) * .34)),52px);aspect-ratio:1;
+  display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffe9a8,#e8b93c 55%,#a97b08);
+  border:2px solid rgba(255,255,255,.75);color:#4a3510;
+  box-shadow:0 4px 10px rgba(0,0,0,.55);pointer-events:none}
+.flippedbadge svg{width:68%;height:68%;fill:none;stroke:currentColor;
+  stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.markerstack{position:absolute;right:3px;top:24cqw;z-index:6;
+  display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.markerchip{border-radius:999px;padding:2px 7px;cursor:pointer;
+  font-size:clamp(7px,7.5cqw,11px);font-weight:bold;line-height:1.25;
+  color:#fff;border:1px solid rgba(255,255,255,.65);
+  text-shadow:0 1px 2px #000;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.markerchip.scar{background:linear-gradient(135deg,#8f1d10,#5d060b)}
+.markerchip.farm{background:linear-gradient(135deg,#7a5a1e,#4c380e)}
+.statusstack{position:absolute;right:3px;top:48cqw;z-index:6;
+  display:flex;flex-direction:column;align-items:flex-end;gap:2px;
+  pointer-events:none}
+.statuschip{border-radius:999px;padding:2px 7px;
+  font-size:clamp(7px,7.5cqw,11px);font-weight:bold;line-height:1.25;
+  color:#fff;border:1px solid rgba(255,255,255,.55);
+  background:linear-gradient(135deg,rgba(20,16,12,.78),rgba(20,16,12,.6));
+  text-shadow:0 1px 2px #000;max-width:62cqw;text-align:right}
+.statuschip.wine{background:linear-gradient(135deg,#a83226,#6d1a10)}
+.statuschip.awakened{background:linear-gradient(135deg,#e8b93c,#a97b08);
+  color:#3d2a08;text-shadow:none}
+.statuschip.limited-used{opacity:.75;text-decoration:line-through}
+.monarchskillchip{position:absolute;left:50%;top:-11px;z-index:8;
+  transform:translateX(-50%);border-radius:999px;padding:2px 9px;
+  font-size:clamp(8px,8cqw,12px);font-weight:bold;line-height:1.3;
+  white-space:nowrap;color:#4a3510;
+  background:linear-gradient(180deg,#ffedb5,#e8c98a);
+  border:1px solid #c9a24d;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.monarchskillchip.live{cursor:pointer}
+.monarchskillchip:disabled{opacity:.92;cursor:default}
+/* Health orbs past 6 stay in one column, shrinking to fit. */
+.orbs.many7 .orb{width:min(7.2cqw,13px);height:min(7.2cqw,13px)}
+
+/* Elemental ink with the slash, chain spread, heal heart, flip. */
+.element-flame{fill:#c22e12;opacity:.92;stroke:none}
+.element-flame.flame-core{fill:#e86a17;opacity:.95}
+.element-bolt{fill:none;stroke:#2b6fd6;stroke-width:5;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.95}
+.element-bolt-branch{fill:none;stroke:#7db3f2;stroke-width:3;
+  stroke-linecap:round;opacity:.9}
+.chain-spread-svg{position:fixed;inset:0;width:100%;height:100%;
+  z-index:var(--z-role);pointer-events:none;overflow:visible}
+.chain-spread-line{stroke:#d7dde3;stroke-width:3;stroke-dasharray:7 5;
+  opacity:.9;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.chain-spread-fire .chain-spread-line{stroke:#e86a17}
+.chain-spread-thunder .chain-spread-line{stroke:#7db3f2}
+.chain-spread-link{fill:none;stroke:#eef2f5;stroke-width:2.6;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.heal-heart{position:fixed;z-index:var(--z-role);pointer-events:none;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.heal-heart svg{width:100%;height:100%;display:block}
+.heal-heart-outline{fill:none;stroke:#2e9e4f;stroke-width:5;
+  stroke-linejoin:round}
+.heal-heart-fill{fill:#43c465;stroke:none;clip-path:inset(100% 0 0 0)}
+.chain-status-fx{position:fixed;z-index:var(--z-role);pointer-events:none}
+.flip-fx{position:fixed;z-index:var(--z-role);pointer-events:none;
+  perspective:400px}
+.flip-fx .flippedbadge{position:absolute;inset:0;width:100%;height:100%}
+
+/* Points Duel reveal popup and Bewilder name popup. */
+#pointsduelpopup{position:fixed;left:50%;top:52px;z-index:var(--z-public);
+  transform:translate(-50%,-10px);opacity:0;visibility:hidden;
+  pointer-events:none;max-width:94vw;padding:12px 16px;
+  border-radius:18px;transition:opacity .2s ease,transform .2s ease,
+    visibility .2s;text-align:center}
+#pointsduelpopup.open{opacity:1;visibility:visible;
+  transform:translate(-50%,0)}
+#pointsduelpopup:not(.open){pointer-events:none !important}
+.pointsduelhead{color:var(--gold);font-weight:bold;font-size:1rem;
+  margin-bottom:8px}
+.pointsduelcards{display:flex;gap:14px;align-items:center;
+  justify-content:center}
+.pointsduel-side{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pointsduel-side .showcard{width:clamp(64px,min(12vw,16svh),96px)}
+.pointsduel-side.winner .showcard{border-color:#f2c93c;
+  box-shadow:0 0 0 var(--ring-sm) #f2c93c,0 14px 28px rgba(0,0,0,.5)}
+.pointsduel-name{font-weight:bold;color:#fff;text-shadow:0 1px 4px #000}
+.pointsduel-rank{font-size:.82rem;color:var(--gold);font-weight:bold}
+.pointsduelvs{font-weight:bold;color:var(--gold)}
+.pointsduelresult{margin-top:8px;font-weight:bold;color:#fff;
+  text-shadow:0 1px 4px #000}
+.bewildernames{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));
+  gap:9px;margin-top:12px;max-width:min(720px,92vw)}
+.bewildernames .bewildername{min-height:42px;text-align:left;
+  padding:8px 16px;height:auto;line-height:1.35}
+.bewildernames .bewildername.option-selected{
+  background:linear-gradient(180deg,#ffedb5,#e8c98a);color:#4a3510;
+  font-weight:bold;border:1px solid #c9a24d}
+.showcard.facedowncard{align-items:center;justify-content:center;gap:8px;
+  background:radial-gradient(ellipse at 50% 42%,#a83226,#7c241b 62%,#571811);
+  color:#f3ead9}
+.facedownback{background:none;border:0;box-shadow:none;color:#f3ead9;
+  font-weight:bold;letter-spacing:.08em}
+.facedownname{font-weight:bold;text-align:center;line-height:1.2}
+@media (orientation:portrait) and (max-width:1024px){
+  #pointsduelpopup{top:calc(env(safe-area-inset-top) + 52px);width:96vw}
+  .bewildernames{grid-template-columns:1fr 1fr}
+}
+
+
+/* v3.0.2 playtest fixes. */
+/* Home toggle: one line, no counts. Landscape width never
+   exceeds the two mode tiles plus their gap: desktop tiles
+   are min(300px,41vw) with a 22px gap, landscape phones
+   min(260px,38vw) with a gap of at least 14px. Portrait
+   matches the mode tile width exactly. */
+.expansiontoggle{width:min(622px,calc(82vw + 22px),92vw)}
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  .expansiontoggle{width:min(520px,calc(76vw + 14px),92vw)}
+}
+@media (orientation:portrait) and (max-width:1024px){
+  .expansiontoggle{width:min(320px,80vw)}
+  .expansionname{font-size:.92rem;line-height:1.2}
+}
+/* Card faces: text never leaves the border. The name wraps at
+   spaces only, never mid-word; inline cqw sizes from
+   cardNameFontCqw and cardFootFontCqw shrink long names and
+   footers such as EQUIPMENT +1 Mount to fit. */
+.card,.showcard,.pickcard,.tc-card,.sgcard{overflow:hidden}
+.card .cname,.showcard .cname,.pickcard .cname,.tc-card .cname,
+.sgcard .cname,.bumper-slot .showcard .cname{
+  flex:1 1 auto;min-width:0;overflow-wrap:normal;
+  word-break:normal;hyphens:none}
+.card .cardfoot,.showcard .cardfoot{min-width:0}
+.card .ctype,.card .crange,.showcard .ctype,.showcard .crange,
+.bumper-slot .showcard .ctype,.bumper-slot .showcard .crange{
+  letter-spacing:.02em;white-space:nowrap;min-width:0}
+/* Dong Zhuo orbs: 8 normal, 9 as Monarch, one column, every
+   orb the same size, diameter shrunk so the column fits the
+   tile height above the hand badge. Tile height is 120cqw;
+   9 orbs at 7.4cqw with 1.1cqw gaps total 75.4cqw. */
+.orbs.many8{gap:min(1.15cqw,2.2px)}
+.orbs.many8 .orb{width:min(8cqw,13.5px);height:min(8cqw,13.5px)}
+.orbs.many9{gap:min(1.1cqw,2px)}
+.orbs.many9 .orb{width:min(7.4cqw,12.5px);height:min(7.4cqw,12.5px)}
+/* Chain overlay: layered metal. Shadow, dark core, silver
+   body, and a dashed specular shine read as a heavy 3D chain
+   over the portrait. */
+.chain-link-shadow{fill:none;stroke:rgba(0,0,0,.55);
+  stroke-width:7.2;stroke-linecap:round;
+  transform:translate(0,1.6px)}
+.chain-link-core{fill:none;stroke:#454e56;stroke-width:6.4;
+  stroke-linecap:round;opacity:1}
+.chain-link{fill:none;stroke:#aeb9c2;stroke-width:4.4;
+  stroke-linecap:round}
+.chain-link-shine{fill:none;stroke:#f6fafc;stroke-width:1.7;
+  stroke-linecap:round;stroke-dasharray:13 9;
+  stroke-dashoffset:4;opacity:.95}
+/* Healing heart: ink brush ring, lighter dry strokes, flecks,
+   green fill rising inside. */
+.heal-heart-brush{fill:#14532d;stroke:none}
+.heal-heart-brush-light{fill:none;stroke:#2e9e4f;
+  stroke-width:3.2;stroke-linecap:round;opacity:.75}
+.heal-heart-fleck{fill:#14532d;opacity:.8}
+.heal-heart-outline{fill:none;stroke:#14532d;stroke-width:5;
+  stroke-linejoin:round}
+/* Elemental damage replaces the slash. Fire: layered
+   red-orange flame. Thunder: glowing bolt, white core. */
+.element-flame{fill:#d9230f;opacity:.96;stroke:none;
+  filter:drop-shadow(0 0 6px rgba(255,90,0,.75))}
+.element-flame.flame-inner{fill:#ff7a12;opacity:.97}
+.element-flame.flame-core{fill:#ffd23f;opacity:.98}
+.element-bolt-glow{fill:none;stroke:#1e7fe0;stroke-width:11;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.38}
+.element-bolt{fill:none;stroke:#38b6ff;stroke-width:5.5;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.95;
+  filter:drop-shadow(0 0 7px rgba(56,182,255,.9))}
+.element-bolt-core{fill:none;stroke:#ffffff;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.98}
+.element-bolt-branch{fill:none;stroke:#7dd3fc;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.9;
+  filter:drop-shadow(0 0 5px rgba(56,182,255,.8))}
+
+/* v3.0.2 UI and animation stage. */
+/* Pause beside the hamburger, speed under it, quick dial
+   under the speed button. Fixed corner layer in both
+   orientations, safe areas respected, log layer untouched. */
+#pausebtn{left:calc(env(safe-area-inset-left) + 68px);width:44px;
+  padding:0}
+#pausebtn svg{width:20px;height:20px;fill:var(--ink);
+  pointer-events:none}
+#pausebtn.paused-on{border-color:#f2c93c;
+  box-shadow:0 0 0 var(--ring-sm) #f2c93c,
+  0 10px 30px rgba(0,0,0,.35)}
+#speedbtn{left:calc(env(safe-area-inset-left) + 8px);
+  top:calc(env(safe-area-inset-top) + 60px);width:52px;
+  height:36px;min-height:36px;padding:0;font-size:14px;
+  font-weight:bold}
+#speedmenu{position:fixed;z-index:159;display:none;
+  left:calc(env(safe-area-inset-left) + 8px);
+  top:calc(env(safe-area-inset-top) + 104px);width:64px;
+  padding:6px;border-radius:16px;flex-direction:column;gap:2px;
+  background:linear-gradient(135deg,rgba(38,46,43,.94),
+  rgba(20,26,24,.9));backdrop-filter:none;
+  -webkit-backdrop-filter:none}
+body.ingame #speedmenu.open{display:flex}
+#speedmenu:not(.open){pointer-events:none !important}
+#speedmenu .speeditem{display:flex;align-items:center;
+  justify-content:center;min-height:36px;padding:0 8px;border:0;
+  border-radius:10px;background:transparent;font-size:.95rem;
+  touch-action:manipulation}
+#speedmenu .speeditem:hover,#speedmenu .speeditem:active{
+  background:rgba(255,255,255,.16)}
+#speedmenu .speeditem.active{background:linear-gradient(180deg,
+  #ffedb5,#e8c98a);color:#4a3510;font-weight:bold}
+#headmenu{top:calc(env(safe-area-inset-top) + 104px)}
+#phase{max-width:min(42vw,calc(100vw - 252px))}
+body.theme-light #speedmenu{
+  background:linear-gradient(135deg,rgba(250,243,228,.96),
+  rgba(239,227,206,.94))}
+body.theme-light #speedmenu .speeditem:hover,
+body.theme-light #speedmenu .speeditem:active{
+  background:rgba(122,90,45,.16)}
+@media (orientation:portrait) and (max-width:1024px){
+  #phase{max-width:calc(100vw - 238px)}
+  #headmenu{top:calc(env(safe-area-inset-top) + 104px)}
+}
+/* Realistic chain asset. The image centerline crosses the
+   tile left edge near 35 percent from the top and the right
+   edge near 35 percent from the bottom, wrapping past both
+   edges. The tile clips it; the halo paints on the tile box
+   outside the art and never meets the chain. */
+.chain-overlay{position:absolute;inset:0;z-index:5;
+  pointer-events:none;overflow:visible}
+.chain-overlay .chain-img{position:absolute;left:-25%;width:150%;
+  top:19%;height:61%;object-fit:fill;pointer-events:none;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.65))}
+/* Halo parity: chained tiles take no silver ring of their
+   own, and every state halo repeats after the chained rule
+   at higher specificity, identical chained or unchained. */
+.tilewrap.chained .tile{box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.seat.current .tilewrap.chained .tile,
+#me.current .tilewrap.chained .tile{border-color:#7cfc00;
+  box-shadow:0 0 0 var(--ring) #7cfc00,
+  0 0 var(--glow) var(--glow-spread) rgba(124,252,0,.72),
+  0 18px 36px rgba(0,0,0,.68)}
+.seat.targetable .tilewrap.chained .tile,
+#me.targetable .tilewrap.chained .tile{border-color:#f2c93c;
+  box-shadow:0 0 0 var(--ring) #f2c93c,
+  0 0 var(--glow) var(--glow-spread) rgba(242,201,60,.72),
+  0 18px 36px rgba(0,0,0,.68)}
+.seat.chosen .tilewrap.chained .tile,
+#me.chosen .tilewrap.chained .tile{border-color:#ff4d00;
+  box-shadow:0 0 0 var(--ring-strong) #ff4d00,
+  0 0 var(--glow) var(--glow-spread) rgba(255,77,0,.78),
+  0 18px 36px rgba(0,0,0,.68)}
+/* Elemental damage assets: flame flips, thunderbolt sweeps.
+   Motion runs from damageFx so the speed dial scales it. */
+.damage-element-img{position:fixed;z-index:var(--z-role);
+  pointer-events:none;object-fit:contain;
+  transform-origin:50% 88%}
+.damage-element-fire{filter:drop-shadow(0 0 10px rgba(255,90,0,.65))}
+.damage-element-thunder{
+  filter:drop-shadow(0 0 10px rgba(80,160,255,.75))}
+/* Borderless ink heart: dry brush strokes, subtle green
+   wash rising inside. No ring, no solid fill border. */
+.heal-heart-strokes path{fill:#15100b;stroke:none}
+.heal-heart-strokes .heal-heart-dry{opacity:.55}
+.heal-heart-wash{fill:rgba(74,196,92,.34);stroke:none}
+body.theme-light .heal-heart-strokes path{fill:#241a10}
+/* Center table past five cards: discard phase lays every
+   card face up and readable, wrapping instead of clipping. */
+#played{flex-wrap:wrap}
+#played:not([data-count="1"]):not([data-count="2"]):not([data-count="3"]):not([data-count="4"]):not([data-count="5"]){
+  gap:clamp(6px,1.4svh,10px)}
+#played:not([data-count="1"]):not([data-count="2"]):not([data-count="3"]):not([data-count="4"]):not([data-count="5"]) .showcard{
+  width:clamp(54px,7.2vw,94px)}
+.fx-clone.flip-in{perspective:600px}
+/* Stats axes: legible percent and per-mode game labels. */
+.trendchart{height:170px}
+.scorechart{height:192px}
+.trendgrid{stroke:rgba(255,255,255,.22);stroke-width:1}
+.trendaxis,.scoreaxis{fill:rgba(255,255,255,.78);font-size:14px;
+  font-weight:600}
+body.theme-light .trendgrid{stroke:rgba(122,90,45,.35)}
+body.theme-light .trendaxis,body.theme-light .scoreaxis{
+  fill:rgba(43,33,24,.82)}
+@media (max-height:460px){
+  .trendchart{height:140px}
+  .scorechart{height:160px}
+}
+
+/* v3.0.6 audit stage. */
+/* Landscape speed menu: two columns, all nine speeds visible
+   inside a short landscape phone. Five rows at 34px plus padding
+   end well above the bottom edge. */
+@media (orientation:landscape){
+  #speedmenu{width:136px}
+  body.ingame #speedmenu.open{display:grid;
+    grid-template-columns:1fr 1fr;gap:2px}
+  #speedmenu .speeditem{min-height:34px;padding:0 4px}
+}
+/* Prompt growth offsets the centre row by the measured
+   prompt height in both orientations, so a tall prompt
+   never covers public cards. */
+#center{bottom:calc(var(--prompt-actual-h,var(--prompt-h)) + 14px)}
+@media (orientation:portrait) and (max-width:1024px){
+  #center{bottom:calc(var(--prompt-actual-h,var(--prompt-h)) + 14px)}
+  body:not(.mode8) #center{
+    bottom:calc(var(--prompt-actual-h,var(--prompt-h)) + 10px)}
+  /* Only a resolving card takes the full-width first row and
+     larger gold shape. A discard cost or discard phase stack
+     lays every card at the same response size. */
+  #played .center-slot:first-child{flex:0 1 auto}
+  #played .center-slot:first-child .showcard{
+    width:min(19.5vw,84px);border-width:2px}
+  #played .center-slot.kind-resolving:first-child{flex:0 0 100%}
+  #played .center-slot.kind-resolving:first-child .showcard{
+    width:min(22.3vw,96px);border-color:#c8a24a;border-width:2px}
+  /* Stats record rows wrap in portrait. No sideways scroll. */
+  #statsbody{overflow-x:hidden}
+  .recordrow{flex-wrap:wrap;row-gap:2px;min-width:0}
+  .recordrow span:first-child{flex:1 1 55%;min-width:0;
+    overflow-wrap:break-word}
+  .recordrow b{white-space:normal;overflow-wrap:break-word}
+  .recordrow span:last-child{white-space:normal;min-width:0;
+    overflow-wrap:break-word}
+}
+/* Banner yields to the Points Duel popup, as it already did
+   for Sowing Distrust and Bumper Harvest. */
+body.pointsduel-open #actionbanner{opacity:0 !important}
+
+/* v3.1.0 UI stage. */
+/* Home: four modes, landscape 2 by 2, portrait 4 by 1.
+   Tiles shrink and the Mode line is gone. Expansion toggle
+   text matches the Five-Player title colour. */
+.modewrap{display:grid;grid-template-columns:repeat(2,auto);
+  align-content:center;justify-content:center;gap:14px}
+#startscreen .modecard{width:min(300px,42vw);
+  height:min(168px,36svh);padding:14px 18px}
+#startscreen .modecard .big{font-size:clamp(1.25rem,2.6vw,1.75rem)}
+#startscreen .modecard .roles{margin-top:10px}
+.expansiontoggle{width:min(614px,calc(84vw + 14px),92vw)}
+.expansionname,.expansionstate{color:#17303a;
+  text-shadow:0 1px 0 rgba(255,255,255,.55)}
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  .modewrap{gap:10px}
+  #startscreen .modecard{width:min(260px,42vw);
+    height:min(128px,34svh);padding:10px 14px}
+  #startscreen .modecard .big{font-size:clamp(17px,4.6svh,24px)}
+  #startscreen .modecard .roles{gap:5px;margin-top:8px}
+  .expansiontoggle{width:min(530px,calc(84vw + 10px),92vw)}
+}
+@media (orientation:portrait) and (max-width:1024px){
+  .modewrap{display:flex;flex-direction:column;gap:8px}
+  #startscreen .modecard{width:min(320px,80vw);height:auto;
+    min-height:0;padding:10px 16px}
+  #startscreen .modecard .big{font-size:21px}
+  #startscreen .modecard .roles{margin-top:7px;gap:5px}
+  .expansiontoggle{width:min(320px,80vw)}
+}
+/* Flipped badge: visible size equals the role badge
+   visible circle. The role badge box is the tap target and
+   its circle shows at 70% of the box, so this badge is 70%
+   of that box, centred where the full box sat. Circular
+   liquid glass, no gold. */
+.flippedbadge{right:calc(var(--tile-w) * -.07 +
+    min(max(28px,calc(var(--tile-w) * .38)),64px) * .15);
+  bottom:calc(var(--tile-w) * -.07 +
+    min(max(28px,calc(var(--tile-w) * .38)),64px) * .15);
+  width:calc(min(max(28px,calc(var(--tile-w) * .38)),64px) * .7);
+  background:linear-gradient(145deg,rgba(255,255,255,.62),
+    rgba(255,255,255,.18) 48%,rgba(210,230,240,.34));
+  border:1px solid rgba(255,255,255,.82);color:#17303a;
+  backdrop-filter:blur(10px) saturate(1.7);
+  -webkit-backdrop-filter:blur(10px) saturate(1.7);
+  box-shadow:0 6px 16px rgba(0,0,0,.34),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -8px 14px rgba(255,255,255,.22)}
+.flippedbadge svg{width:62%;height:62%}
+/* Yu Ji doubt and believe marks on tiles. */
+.bewildermark{position:absolute;left:3px;bottom:3px;z-index:8;
+  border-radius:999px;padding:2px 7px;pointer-events:none;
+  font-size:clamp(7px,7.5cqw,11px);font-weight:bold;line-height:1.25;
+  color:#fff;border:1px solid rgba(255,255,255,.7);
+  text-shadow:0 1px 2px #000;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.bewildermark.doubt{background:linear-gradient(135deg,#8f1d10,#5d060b)}
+.bewildermark.believe{background:linear-gradient(135deg,#2e7d46,#174d29)}
+.yuji-skip-negation{font-size:.82em;opacity:.92}
+/* Self Select: quiet button beside Confirm, full pool grid,
+   Monarch general grayed for a non-Monarch human. */
+#setup .confirmrow{display:flex;justify-content:center;
+  align-items:center;gap:14px}
+.selfselectbtn{background:none;border:0;padding:6px 4px;
+  color:var(--muted);font-size:.86rem;text-decoration:underline;
+  text-underline-offset:3px;opacity:.78}
+.selfselectbtn:hover,.selfselectbtn:focus-visible{opacity:1}
+#setup .choices.selfchoices{display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(74px,1fr));
+  width:100%;max-height:52svh;overflow-y:auto;
+  justify-content:stretch;gap:8px;padding:4px}
+#setup .choices.selfchoices .gpick{width:100%}
+.gpick.grayed{filter:grayscale(1);opacity:.38;cursor:not-allowed}
+.gpick.grayed:hover{transform:none}
+.gpickname{position:absolute;left:0;right:0;bottom:0;z-index:2;
+  padding:2px 3px;font-size:10px;font-weight:bold;color:#fff;
+  background:linear-gradient(transparent,rgba(0,0,0,.72));
+  text-shadow:0 1px 2px #000;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+/* Numbered log entries with visible phase rows. */
+#log .logentry{display:flex;gap:7px;margin:4px 0}
+#log .lognumber{flex:0 0 2.2em;text-align:right;
+  color:var(--muted);font-variant-numeric:tabular-nums}
+#log .logtext{flex:1;min-width:0}
+#log .logphase{color:var(--gold);font-weight:bold;
+  margin-top:9px;padding-top:5px;
+  border-top:1px solid rgba(255,255,255,.16)}
+#log .logphase .lognumber{color:var(--gold)}
+/* Multi-card conversions: one explicit stack stage owns the
+   geometry. The stage is exactly 1.5 card widths wide; card
+   two starts at half a card width, so overlap is exactly 50
+   percent regardless of the full-width portrait row, generic
+   center-slot first-child rules, or response-count card sizes.
+   Responses follow the group, below it in portrait and beside
+   it in landscape. */
+#played .center-slot.active-stack-group{
+  --stack-card-w:min(clamp(92px,11vw,140px),19svh);
+  position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-start;gap:4px;
+  width:calc(var(--stack-card-w) * 1.5);min-width:0;padding:0}
+#played .center-slot.active-stack-group .active-stack-stage{
+  position:relative;flex:0 0 auto;
+  width:calc(var(--stack-card-w) * 1.5);
+  height:calc(var(--stack-card-w) * 1.4 + 10px)}
+#played .center-slot.active-stack-group .active-stack-card{
+  position:absolute;top:0;display:flex;flex-direction:column;
+  align-items:center;flex:none;width:var(--stack-card-w);
+  margin:0}
+#played .center-slot.active-stack-group .stack-index-0{left:0}
+#played .center-slot.active-stack-group .stack-index-1{
+  left:calc(var(--stack-card-w) / 2);top:10px;
+  transform:rotate(2deg)}
+#played .center-slot.active-stack-group .active-stack-card .showcard{
+  width:var(--stack-card-w)}
+#played .center-slot.active-stack-group .active-stack-label{
+  width:calc(var(--stack-card-w) * 1.5);
+  max-width:calc(var(--stack-card-w) * 1.5);margin:0;
+  white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:break-word;text-align:center}
+@media (orientation:portrait) and (max-width:1024px){
+  #played .center-slot.active-stack-group{
+    --stack-card-w:min(22.3vw,96px);
+    flex:0 0 100%;order:-1;width:100%}
+  #played .center-slot.active-stack-group .active-stack-card .showcard{
+    border-color:#c8a24a;border-width:2px}
+}
+/* Stats: mode colours, roles matrix, wrapping recent form. */
+.legendline.mode6{background:#e8b93c}
+.legendline.mode7{background:#9b7ede}
+.scoreline.mode6{stroke:#e8b93c}
+.scoreline.mode7{stroke:#9b7ede}
+.scoredot.mode6{fill:#e8b93c;stroke:#4a3510;stroke-width:1}
+.scoredot.mode7{fill:#9b7ede;stroke:#2c1e52;stroke-width:1}
+.formdots{flex-wrap:wrap}
+.rolematrix th,.rolematrix td{text-align:center;white-space:nowrap}
+.rolematrix th:first-child{text-align:left}
+/* Six and seven player landscape arcs. Human tile caps with
+   opponents so every tile stays equal and clear. */
+body.mode6{--human-tile-w:min(var(--human-tile-raw),
+  calc((100vw - 64px) / 5.4 - var(--name-col) - 3px))}
+body.mode7{--human-tile-w:min(var(--human-tile-raw),
+  calc((100vw - 64px) / 6.2 - var(--name-col) - 3px))}
+body.mode6 #seat-left-top{left:25%;top:36px}
+body.mode6 #seat-right-top{left:75%;top:36px}
+body.mode6 #seat-top-center{left:50%;top:28px}
+body.mode7 #seat-left-top{top:36px;
+  left:calc(8px + var(--seat-w) / 2 +
+    (100% - 16px - var(--seat-w)) / 6)}
+body.mode7 #seat-right-top{top:36px;
+  left:calc(8px + var(--seat-w) / 2 +
+    (100% - 16px - var(--seat-w)) * 5 / 6)}
+body.mode7 #seat-top-left{top:32px;
+  left:calc(8px + var(--seat-w) / 2 +
+    (100% - 16px - var(--seat-w)) / 3)}
+body.mode7 #seat-top-right{top:32px;
+  left:calc(8px + var(--seat-w) / 2 +
+    (100% - 16px - var(--seat-w)) * 2 / 3)}
+@media (orientation:portrait) and (max-width:1024px){
+  body.mode6{--human-tile-w:min(23.5vw,140px,16svh);
+    --row1-top:calc(env(safe-area-inset-top) + 56px)}
+  body.mode7{--human-tile-w:min(22.8vw,136px,15.4svh);
+    --row1-top:calc(env(safe-area-inset-top) + 56px)}
+  body.mode6 #seat-top-center{left:50%;top:var(--row1-top)}
+  body.mode6 #seat-left-top{left:17%;
+    top:calc(var(--row1-top) + var(--tile-h) + 12px)}
+  body.mode6 #seat-right-top{left:83%;
+    top:calc(var(--row1-top) + var(--tile-h) + 12px)}
+  body.mode6 #seat-left-bottom{left:17%;right:auto;
+    top:calc(var(--row1-top) + var(--tile-h) * 2 + 24px)}
+  body.mode6 #seat-right-bottom{left:83%;right:auto;
+    top:calc(var(--row1-top) + var(--tile-h) * 2 + 24px)}
+  body.mode7 #seat-top-left{left:17%;top:var(--row1-top)}
+  body.mode7 #seat-top-right{left:83%;top:var(--row1-top)}
+  body.mode7 #seat-left-top{left:17%;
+    top:calc(var(--row1-top) + var(--tile-h) + 12px)}
+  body.mode7 #seat-right-top{left:83%;
+    top:calc(var(--row1-top) + var(--tile-h) + 12px)}
+  body.mode7 #seat-left-bottom{left:17%;right:auto;
+    top:calc(var(--row1-top) + var(--tile-h) * 2 + 24px)}
+  body.mode7 #seat-right-bottom{left:83%;right:auto;
+    top:calc(var(--row1-top) + var(--tile-h) * 2 + 24px)}
+  body.mode6 .pile,body.mode7 .pile{
+    top:calc(var(--row1-top) + var(--tile-h) + 38px)}
+  body.mode6 #center,body.mode7 #center{
+    bottom:calc(var(--prompt-actual-h,var(--prompt-h)) + 10px)}
+}
+
+/* v3.1.3: landscape phone home fits with art breathing room,
+   Self Select kingdom columns, square non-overlapping tiles. */
+@media (orientation:landscape) and ((pointer:coarse) or (max-height:560px)){
+  .screen{padding:calc(var(--safe-t) + 6px)
+    calc(var(--safe-r) + 14px) calc(var(--safe-b) + 6px)
+    calc(var(--safe-l) + 14px)}
+  .screen h1{font-size:clamp(24px,8svh,34px)}
+  #startscreen .tagline{font-size:clamp(10px,2.6svh,12px);margin-top:1px}
+  .modewrap{gap:8px}
+  #startscreen .modecard{width:min(228px,38vw);
+    height:min(96px,24.5svh);padding:8px 12px;border-radius:18px}
+  #startscreen .modecard .big{font-size:clamp(16px,5svh,20px)}
+  #startscreen .modecard .roles{gap:4px;margin-top:6px}
+  #startscreen .rolechip{font-size:10.5px;padding:1px 7px}
+  .expansiontoggle{width:min(464px,calc(76vw + 8px),92vw);
+    padding:6px 12px;margin-bottom:8px;border-radius:16px}
+  .expansionname{font-size:.92rem}
+  .expansionswitch{min-height:34px;padding:4px 6px 4px 12px}
+  .screenfoot{gap:10px}
+  .screenfoot .pillbtn{min-height:38px;padding:6px 24px;font-size:15px}
+  #startscreen .watermark{font-size:9px;line-height:1.35}
+}
+#setup .choices.selfchoices{display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:start;justify-content:stretch;gap:8px;
+  width:100%;max-height:48svh;overflow-y:auto;
+  padding:4px;margin:4px 0}
+.kingdomcol{display:flex;flex-direction:column;gap:6px;min-width:0}
+.kingdomhead{position:sticky;top:-4px;z-index:3;text-align:center;
+  font-weight:bold;letter-spacing:.14em;font-size:12px;
+  padding:3px 0;border-radius:8px;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.kingdomcol.wei .kingdomhead{background:var(--wei,#2f5d8a)}
+.kingdomcol.shu .kingdomhead{background:var(--shu,#a83226)}
+.kingdomcol.wu .kingdomhead{background:var(--wu,#2e7d46)}
+.kingdomcol.neutral .kingdomhead{background:var(--neutral,#6b6b6b)}
+#setup .choices.selfchoices .gpick{width:100%;aspect-ratio:1/1;
+  flex:0 0 auto}
+#setup .choices.selfchoices .gpick img{object-position:center 18%}
+#setup .choices.selfchoices .gpickname{font-size:10px;
+  white-space:normal;overflow:visible;text-overflow:clip;
+  line-height:1.15;text-align:center}
+@media (orientation:portrait) and (max-width:1024px){
+  #setup .choices.selfchoices{max-height:44svh;gap:6px}
+  #setup .choices.selfchoices .gpick{width:100%}
+}
+#setup .choices.selfchoices{flex:1 1 auto;min-width:0}
+#setup .pickwrap:has(.selfchoices) .pickdetail{flex:0 1 280px}
+
+/* v3.2.3: home expansion label follows the background
+   setting. Dark background: white text. Light background:
+   dark text. The On/Off state sits inside the dark switch
+   pill in both schemes, so it stays white. */
+.expansionname{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+.expansionstate{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+body.theme-light .expansionname{color:#17303a;
+  text-shadow:0 1px 0 rgba(255,255,255,.55)}
